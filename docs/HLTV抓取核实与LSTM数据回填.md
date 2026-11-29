@@ -86,6 +86,14 @@ Cloudflare 会在**正常页面**里注入一段 inline JS（`/cdn-cgi/challenge
 
 不做 IP 轮换（403 由速率触发，换 IP 还要重过挑战，且属于绕过访问控制）。改用自适应限速：成功 12 次后 ×0.85 提速（下限 6s），遇 403 立即 ×1.6 降速并等 150s（上限 120s），累计 12 次 403 自动停机；所有请求带 12s 超时，避免请求挂住造成假死。
 
+**完成情况（2026-11-29）**
+
+队列 2,046 张全部抓完，`inner_train` / `early_stop` / `val` / `warmup_history` 四段候选页 **100%** 覆盖；`after_dev_end`（2026-04-01 之后）按口径丢弃，只抓了 19.2%（模型不评分，留着无用）。
+
+- 原始页面：`temp/hltv_bulk/mapstats_*.html` 共 **3,543** 张（含此前历史抓取与 `temp/hltv_verified`）
+- 抽取结果：`temp/hltv_bulk/rating.csv` / `rating.json`，**35,430 条**「选手×地图」，每页 10 人，缺值 **0**，全部 Rating **3.0**（范围 0.18–2.90）
+- 覆盖率报告：`temp/hltv_bulk/queue/coverage.json`
+
 ## 口径提醒
 
 - 抓下来的只是**页面**，还不等于训练集。要进 LSTM 需要跑 `python -B -m known_map_v2_extended.browser_headshots --out temp/browser_headshots/run_v4`，产物才是 `metric_history.json`。
