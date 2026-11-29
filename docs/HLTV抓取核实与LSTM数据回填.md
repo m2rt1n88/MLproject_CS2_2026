@@ -93,6 +93,7 @@ Cloudflare 会在**正常页面**里注入一段 inline JS（`/cdn-cgi/challenge
 - 原始页面：`temp/hltv_bulk/mapstats_*.html` 共 **3,543** 张（含此前历史抓取与 `temp/hltv_verified`）
 - 抽取结果：`temp/hltv_bulk/rating.csv` / `rating.json`，**35,430 条**「选手×地图」，每页 10 人，缺值 **0**，全部 Rating **3.0**（范围 0.18–2.90）
 - 覆盖率报告：`temp/hltv_bulk/queue/coverage.json`
+- **入库副本**：`data/processed/hltv_rating_v1/`（`rating.csv` + `manifest.json` + `coverage.json` + `queue_order.json`），用 `python -B -m scripts.hltv_rating.package_dataset` 重新打包；原始 HTML 约 **2.1 GB** 留在 `temp/`，不入库
 
 ## 口径提醒
 

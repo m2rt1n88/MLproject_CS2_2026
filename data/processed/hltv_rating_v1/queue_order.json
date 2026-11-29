@@ -1,0 +1,22 @@
+{
+ "rule": "chronological ascending; drop day >= dev_end_exclusive; career-cumulative metrics, SEQ_LEN=20 by maps",
+ "pending_rows": 4291,
+ "already_saved": 1493,
+ "kept": 2046,
+ "dropped_after_dev_end": 767,
+ "undated": 0,
+ "chunks": 6,
+ "by_split": {
+  "early_stop": 142,
+  "inner_train": 1562,
+  "val": 342
+ },
+ "by_year": {
+  "2024": 1055,
+  "2025": 822,
+  "2026": 169
+ },
+ "first_day": "2024-01-22",
+ "last_day": "2026-03-31",
+ "hours_at_12s": 6.82
+}

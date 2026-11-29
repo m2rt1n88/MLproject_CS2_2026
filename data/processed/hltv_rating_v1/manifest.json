@@ -1,0 +1,71 @@
+{
+ "version": "hltv-rating3-v1",
+ "table": "rating.csv",
+ "columns": [
+  "mapstats_id",
+  "team",
+  "nickname",
+  "hltv_player_id",
+  "rating",
+  "rating_version"
+ ],
+ "rows": 35430,
+ "pages": 3543,
+ "players_per_page": 10.0,
+ "missing_rating_values": 0,
+ "rating_versions": {
+  "3.0": 35430
+ },
+ "rating_min": 0.12,
+ "rating_max": 3.57,
+ "rating_mean": 1.0813,
+ "files": {
+  "rating.csv": {
+   "sha256": "4ac07e4573edf5ec866b681a8ac6d27ba3a7a6ccab249692601f666d471979ca",
+   "bytes": 1338580
+  },
+  "coverage.json": {
+   "sha256": "68f14ef56aeb885f8be1370749a5d05ab31339c6b5ef678b43fe6ac7af56a895",
+   "bytes": 788
+  },
+  "queue_order.json": {
+   "sha256": "f92c76cdc82ea38ceac2ebb287dad09758cd4a569f1295c054875096318d5387",
+   "bytes": 476
+  }
+ },
+ "source": {
+  "site": "https://www.hltv.org/stats/matches/mapstatsid/<id>",
+  "page_kind": "per-map scoreboard (totalstats tables)",
+  "captured_by": "user Chrome session, page DOM saved locally; no filtered /stats query routes used",
+  "captured_note": "capture time is local file mtime, not HLTV publication time"
+ },
+ "coverage": {
+  "by_split": {
+   "val": 100.0,
+   "after_dev_end": 19.2,
+   "inner_train": 100.0,
+   "early_stop": 100.0,
+   "warmup_history": 100.0
+  },
+  "candidate_by_split": {
+   "val": 588,
+   "after_dev_end": 949,
+   "inner_train": 2453,
+   "early_stop": 295,
+   "warmup_history": 6
+  },
+  "captured_by_split": {
+   "val": 588,
+   "after_dev_end": 182,
+   "inner_train": 2453,
+   "early_stop": 295,
+   "warmup_history": 6
+  }
+ },
+ "excluded": "raw mapstats HTML (~2.1 GB) stays in temp/ and is not committed",
+ "not_included": [
+  "headshot_kills (separate metric_history pipeline)",
+  "saves",
+  "utility damage"
+ ]
+}
