@@ -1,0 +1,38 @@
+{
+  "historical": {
+    "logistic_regression": {
+      "C": 0.03
+    },
+    "linear_svm": {
+      "C": 0.1
+    },
+    "random_forest": {
+      "min_samples_leaf": 36
+    },
+    "adaboost": {
+      "depth": 1
+    },
+    "lightgbm_basic": {
+      "num_leaves": 5,
+      "n_estimators": 110
+    },
+    "lightgbm_roster_map": {
+      "num_leaves": 12,
+      "n_estimators": 50
+    },
+    "bradley_terry": {
+      "C": 0.25
+    },
+    "bradley_terry_context": {
+      "C": 0.05
+    },
+    "lightgbm_enhanced": {
+      "n_estimators": 60,
+      "mult": 1.15
+    }
+  },
+  "tree_depth": 3,
+  "nb_smoothing": 1.0,
+  "knn_k": 135,
+  "mlp_key": "h8_a10_unweighted"
+}

@@ -1,0 +1,13 @@
+{
+  "model": "bradley_terry",
+  "label": "Bradley–Terry（队伍）",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/confidence/summary.csv",
+  "metrics_source_model": "bradley_terry",
+  "metrics_source_sha256": "5f07d5abe8880be8508260be6197fa4dc59f5e9316bec77379f524ef40892281",
+  "predictions_source": "reports/confidence/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "weights": "models/bradley_terry/model.joblib",
+  "weights_sha256": "8700c08587e47e604d93249972513184beaeea5f9ea2b16a20fd22380fb0a453"
+}

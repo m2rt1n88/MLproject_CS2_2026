@@ -1,4 +1,6 @@
-# M1/M2 release: CPython 3.13.3 on Windows
+# Project runtime: Windows x64, CPython 3.13.3.
+# CPU PyTorch matches the latest LSTM rerun; CUDA is not required.
+--extra-index-url https://download.pytorch.org/whl/cpu
 numpy==2.5.1
 pandas==2.3.3
 scipy==1.18.0
@@ -6,3 +8,6 @@ scikit-learn==1.9.0
 joblib==1.5.3
 threadpoolctl==3.6.0
 tzdata==2026.3
+lightgbm==4.6.0
+torch==2.9.1
+matplotlib==3.10.8

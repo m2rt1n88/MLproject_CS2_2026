@@ -1,0 +1,13 @@
+{
+  "model": "mlp",
+  "label": "MLP",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/confidence_primary/summary.csv",
+  "metrics_source_model": "mlp",
+  "metrics_source_sha256": "78aa34e6d35fa8653e321e5c9aefc8485f88a656f636e3eeb8d17c0b3ca0eff8",
+  "predictions_source": "reports/confidence_primary/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "weights": "models/mlp/model.joblib",
+  "weights_sha256": "037336a22a550b948b999171956e68c2081f5e05fe1abbfd09e298b0ae613577"
+}

@@ -1,0 +1,12 @@
+{
+  "source": "reports\\confidence_primary",
+  "source_sha256": "81e0c8283fe16eaadddc73ce346deeffccd0ceec483b830220dfab63c080fc8a",
+  "models": [
+    "logistic_regression_enhanced",
+    "knn",
+    "random_forest_41",
+    "lightgbm_enhanced",
+    "mlp"
+  ],
+  "evaluation": "all matches; 100% coverage; no row selection"
+}

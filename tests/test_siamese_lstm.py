@@ -9,7 +9,7 @@ from scripts.basic_team_features import DIFFERENCES
 from scripts.roster_and_map_features import DIFF
 from scripts.sequence_features import build_sequences
 from scripts.team_and_opponent_strength import EXTRA
-from scripts.train_m1_m2 import design
+from scripts.train_release_models import design
 from unittest import mock
 
 import scripts.train_siamese_lstm as lstm
@@ -112,7 +112,7 @@ class SiameseTests(unittest.TestCase):
     def test_candidates_are_unique(self):
         keys = [c['key'] for c in CANDIDATES]
         self.assertEqual(len(keys), len(set(keys)))
-        self.assertTrue(4 <= len(keys) <= 6 and NAME == 'm3_siamese_lstm')
+        self.assertTrue(4 <= len(keys) <= 6 and NAME == 'siamese_lstm')
 
 
 if __name__ == '__main__':

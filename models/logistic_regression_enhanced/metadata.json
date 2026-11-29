@@ -1,0 +1,13 @@
+{
+  "model": "logistic_regression_enhanced",
+  "label": "增强逻辑回归",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/confidence_primary/summary.csv",
+  "metrics_source_model": "logistic_regression_enhanced",
+  "metrics_source_sha256": "78aa34e6d35fa8653e321e5c9aefc8485f88a656f636e3eeb8d17c0b3ca0eff8",
+  "predictions_source": "reports/confidence_primary/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "weights": "models/logistic_regression_enhanced/model.joblib",
+  "weights_sha256": "99bec551faf07fdb3235d506b83148054e19cd1ba6e44480f867f2cd88a370f3"
+}

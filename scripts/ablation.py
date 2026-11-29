@@ -1,9 +1,9 @@
 """Part 1 特征消融：把 41 个特征分组删掉重训，看指标掉多少。
 
 纪律：
-  * 只读冻结的 clean_v2/m2/{train,val}.csv，不碰 models/ 和 manifest。
+  * 只读冻结的 clean_v2/logistic_regression_enhanced/{train,val}.csv，不碰 models/ 和 manifest。
   * 每个配置都重新训练，不是把列置零（L2 正则对列数敏感）。
-  * 超参与正式 M2 完全一致：C=0.001、fit_intercept=False、multiplier=1.15、
+  * 超参与正式 增强逻辑回归 完全一致：C=0.001、fit_intercept=False、multiplier=1.15、
     365 天半衰期加权、镜像扩增。唯一变动的是"喂进去哪些列"。
   * 先在 OOF（训练期五折留出）和 val 上比，**不碰测试集**。
 
@@ -17,6 +17,8 @@
 """
 from __future__ import annotations
 
+from scripts.documentation import document_path, write_document
+
 import argparse
 from pathlib import Path
 
@@ -28,7 +30,7 @@ from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 from scripts.match_splits_and_metrics import ROOT, chronological_folds
-from scripts.train_m1_m2 import design, partition, weights
+from scripts.train_release_models import design, partition, weights
 
 REPORT = ROOT / "reports/release"
 C_DEFAULT = 0.001
@@ -61,7 +63,7 @@ NAMES = {"elo": "Elo 差", "form": "近期状态", "roster": "阵容", "map_pool
 
 
 def fit_lr(X: np.ndarray, y: np.ndarray, w: np.ndarray, C: float = C_DEFAULT):
-    """与 train_m1_m2.fit 的 M2 分支完全相同的训练流程。"""
+    """与 train_release_models.fit 的 增强逻辑回归 分支完全相同的训练流程。"""
     both = np.vstack([X, -X])
     scaler = StandardScaler(with_mean=False).fit(both)
     est = LogisticRegression(C=C, fit_intercept=False, max_iter=1200)
@@ -143,7 +145,7 @@ def main() -> None:
     if covered != sorted(cols_all):
         raise SystemExit(f"分组不匹配；未分组 {set(cols_all)-set(covered)}，多余 {set(covered)-set(cols_all)}")
 
-    configs: list[tuple[str, str, list[str]]] = [("full", "全量 41 列（= 正式 M2）", cols_all)]
+    configs: list[tuple[str, str, list[str]]] = [("full", "全量 41 列（= 正式 增强逻辑回归）", cols_all)]
     for g, gc in GROUPS.items():
         keep = [c for c in cols_all if c not in gc]
         if keep:
@@ -165,11 +167,11 @@ def main() -> None:
         df["d_" + c] = df[c] - df.loc[df.config.eq("full"), c].iloc[0]
     base = df.loc[df.config.eq("full")].iloc[0]
 
-    ref = pd.read_csv(REPORT / "m2_val.csv").set_index("match_id").loc[val.match_id].p_team1.to_numpy()
+    ref = pd.read_csv(REPORT / "logistic_regression_enhanced_val.csv").set_index("match_id").loc[val.match_id].p_team1.to_numpy()
     diff = float(np.max(np.abs(preds["full"]["val"] - ref)))
-    print(f"\n全量配置 vs 发布版 m2_val.csv 的最大概率差：{diff:.3e}", flush=True)
+    print(f"\n全量配置 vs 发布版 logistic_regression_enhanced_val.csv 的最大概率差：{diff:.3e}", flush=True)
     if diff > 1e-6:
-        raise SystemExit("全量配置未能复现发布的 M2，消融结论不可比，停止")
+        raise SystemExit("全量配置未能复现发布的 增强逻辑回归，消融结论不可比，停止")
 
     df.to_csv(out / "metrics.csv", index=False)
 
@@ -241,9 +243,9 @@ def main() -> None:
 
     md = ["# Part 1 特征消融", "",
           f"- 训练 {len(train):,} 场 / 验证 {len(val):,} 场；训练期内五折向前，每折隔离 30 天；"
-          f"OOF 覆盖 {sum(len(j) for _, j in folds):,} 场（训练期留出部分）",          f"- 每个配置都重新训练；超参与正式 M2 相同（C={C_DEFAULT}、multiplier={MULT_DEFAULT}、"
+          f"OOF 覆盖 {sum(len(j) for _, j in folds):,} 场（训练期留出部分）",          f"- 每个配置都重新训练；超参与正式 增强逻辑回归 相同（C={C_DEFAULT}、multiplier={MULT_DEFAULT}、"
           "365 天半衰期加权、镜像扩增）",
-          f"- 全量配置复现发布版 M2 的最大概率差 **{diff:.1e}**（< 1e-6，说明对照有效）",
+          f"- 全量配置复现发布版 增强逻辑回归 的最大概率差 **{diff:.1e}**（< 1e-6，说明对照有效）",
           "- **测试集不参与**；下表全部来自训练期留出（OOF）与开发验证（val）", "",
           *concl,
           "## 1. 逐个删除一组（Δ 越大 = 这组越重要）", "",
@@ -269,8 +271,8 @@ def main() -> None:
            "- **Δ log loss < 0**：删掉反而更好，说明这组在当前正则强度下是噪声，可以在报告里建议移除。",
            "- 「赛制/等级交互」组 9 列里有 6 列恒为 0（赛制全未知），它的 Δ 实际只反映 3 个 tier1 交互。",
            "- OOF 与 val 方向一致时结论可靠；只有一边明显时按噪声处理。", ""]
-    (out / "ABLATION.md").write_text("\n".join(md) + "\n", encoding="utf8")
-    print(f"\n[written] {out/'metrics.csv'}\n[written] {out/'ABLATION.md'}", flush=True)
+    write_document(out / 'ABLATION.md', '\n'.join(md) + '\n')
+    print(f"\n[written] {out/'metrics.csv'}\n[written] {document_path(out/'ABLATION.md')}", flush=True)
 
 
 if __name__ == "__main__":

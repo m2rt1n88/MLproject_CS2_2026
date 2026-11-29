@@ -1,0 +1,596 @@
+[
+  {
+    "source": "scripts/ablation.py",
+    "destination": "scripts/ablation.py"
+  },
+  {
+    "source": "scripts/audit_bayes_ceiling.py",
+    "destination": "scripts/audit_bayes_ceiling.py"
+  },
+  {
+    "source": "scripts/build_clean_match_dataset.py",
+    "destination": "scripts/build_clean_match_dataset.py"
+  },
+  {
+    "source": "scripts/build_clean_v3.py",
+    "destination": "scripts/build_clean_v3.py"
+  },
+  {
+    "source": "scripts/build_singapore_dashboard.py",
+    "destination": "scripts/build_singapore_dashboard.py"
+  },
+  {
+    "source": "scripts/build_test_features.py",
+    "destination": "scripts/build_test_features.py"
+  },
+  {
+    "source": "scripts/confidence_models.py",
+    "destination": "scripts/model_registry.py"
+  },
+  {
+    "source": "scripts/evaluate_confidence.py",
+    "destination": "scripts/evaluate_confidence.py"
+  },
+  {
+    "source": "scripts/evaluate_four_model_fusion.py",
+    "destination": "scripts/evaluate_four_model_fusion.py"
+  },
+  {
+    "source": "scripts/evaluate_lstm_confidence.py",
+    "destination": "scripts/evaluate_lstm_confidence.py"
+  },
+  {
+    "source": "scripts/four_models.py",
+    "destination": "scripts/four_models.py"
+  },
+  {
+    "source": "scripts/knn_from_scratch.py",
+    "destination": "scripts/knn_from_scratch.py"
+  },
+  {
+    "source": "scripts/m4_report.py",
+    "destination": "scripts/calibration_report.py"
+  },
+  {
+    "source": "scripts/make_figures.py",
+    "destination": "scripts/make_figures.py"
+  },
+  {
+    "source": "scripts/predict_confidence.py",
+    "destination": "scripts/predict_confidence.py"
+  },
+  {
+    "source": "scripts/predict_matchup.py",
+    "destination": "scripts/predict_matchup.py"
+  },
+  {
+    "source": "scripts/report_primary_models.py",
+    "destination": "scripts/report_primary_models.py"
+  },
+  {
+    "source": "scripts/roster_and_map_features.py",
+    "destination": "scripts/roster_and_map_features.py"
+  },
+  {
+    "source": "scripts/score_m3_test.py",
+    "destination": "scripts/score_neural_models_test.py"
+  },
+  {
+    "source": "scripts/selective_report.py",
+    "destination": "scripts/selective_report.py"
+  },
+  {
+    "source": "scripts/sequence_features.py",
+    "destination": "scripts/sequence_features.py"
+  },
+  {
+    "source": "scripts/stack_m3.py",
+    "destination": "scripts/stack_models.py"
+  },
+  {
+    "source": "scripts/team_and_opponent_strength.py",
+    "destination": "scripts/team_and_opponent_strength.py"
+  },
+  {
+    "source": "scripts/train_basic_models.py",
+    "destination": "scripts/train_basic_models.py"
+  },
+  {
+    "source": "scripts/train_m1_m2.py",
+    "destination": "scripts/train_release_models.py"
+  },
+  {
+    "source": "scripts/train_mlp.py",
+    "destination": "scripts/train_mlp.py"
+  },
+  {
+    "source": "scripts/train_siamese_lstm.py",
+    "destination": "scripts/train_siamese_lstm.py"
+  },
+  {
+    "source": "tests/test_confidence.py",
+    "destination": "tests/test_confidence.py"
+  },
+  {
+    "source": "tests/test_m2_features.py",
+    "destination": "tests/test_logistic_regression_enhanced_features.py"
+  },
+  {
+    "source": "tests/test_m2_ratings.py",
+    "destination": "tests/test_logistic_regression_enhanced_ratings.py"
+  },
+  {
+    "source": "tests/test_mlp.py",
+    "destination": "tests/test_mlp.py"
+  },
+  {
+    "source": "tests/test_sequence_features.py",
+    "destination": "tests/test_sequence_features.py"
+  },
+  {
+    "source": "tests/test_siamese_lstm.py",
+    "destination": "tests/test_siamese_lstm.py"
+  },
+  {
+    "source": "tests/test_singapore_dashboard.py",
+    "destination": "tests/test_singapore_dashboard.py"
+  },
+  {
+    "source": "tests/test_stack_m3.py",
+    "destination": "tests/test_stack_models.py"
+  },
+  {
+    "source": "data/processed/clean_v2/manifest.json",
+    "destination": "data/processed/clean_v2/manifest.json"
+  },
+  {
+    "source": "data/processed/clean_v3/manifest.json",
+    "destination": "data/processed/clean_v3/manifest.json"
+  },
+  {
+    "source": "data/processed/clean_v3/m2/train.csv",
+    "destination": "data/processed/clean_v3/logistic_regression_enhanced/train.csv"
+  },
+  {
+    "source": "data/processed/clean_v3/m2/val.csv",
+    "destination": "data/processed/clean_v3/logistic_regression_enhanced/val.csv"
+  },
+  {
+    "source": "data/processed/clean_v2/m2/train.csv",
+    "destination": "data/processed/clean_v2/logistic_regression_enhanced/train.csv"
+  },
+  {
+    "source": "data/processed/clean_v2/m2/val.csv",
+    "destination": "data/processed/clean_v2/logistic_regression_enhanced/val.csv"
+  },
+  {
+    "source": "models/confidence/adaboost.joblib",
+    "destination": "models/adaboost/model.joblib"
+  },
+  {
+    "source": "models/confidence/bradley_terry.joblib",
+    "destination": "models/bradley_terry/model.joblib"
+  },
+  {
+    "source": "models/confidence/bradley_terry_context.joblib",
+    "destination": "models/bradley_terry_context/model.joblib"
+  },
+  {
+    "source": "models/confidence/decision_tree.joblib",
+    "destination": "models/decision_tree/model.joblib"
+  },
+  {
+    "source": "models/confidence/frozen_elo.joblib",
+    "destination": "models/frozen_elo/model.joblib"
+  },
+  {
+    "source": "models/confidence/knn.joblib",
+    "destination": "models/knn/model.joblib"
+  },
+  {
+    "source": "models/confidence/lightgbm_p0.joblib",
+    "destination": "models/lightgbm_basic/model.joblib"
+  },
+  {
+    "source": "models/confidence/lightgbm_p1.joblib",
+    "destination": "models/lightgbm_roster_map/model.joblib"
+  },
+  {
+    "source": "models/confidence/lightgbm_schedule.joblib",
+    "destination": "models/lightgbm_enhanced/model.joblib"
+  },
+  {
+    "source": "models/confidence/linear_svm.joblib",
+    "destination": "models/linear_svm/model.joblib"
+  },
+  {
+    "source": "models/confidence/logistic_regression.joblib",
+    "destination": "models/logistic_regression/model.joblib"
+  },
+  {
+    "source": "models/confidence/m1.joblib",
+    "destination": null,
+    "reason": "backed-up redundant release adapter"
+  },
+  {
+    "source": "models/confidence/m2.joblib",
+    "destination": null,
+    "reason": "backed-up redundant release adapter"
+  },
+  {
+    "source": "models/confidence/mlp.joblib",
+    "destination": "models/mlp/model.joblib"
+  },
+  {
+    "source": "models/confidence/naive_bayes.joblib",
+    "destination": "models/naive_bayes/model.joblib"
+  },
+  {
+    "source": "models/confidence/naive_bayes_default.joblib",
+    "destination": "models/naive_bayes_default/model.joblib"
+  },
+  {
+    "source": "models/confidence/random_forest_41.joblib",
+    "destination": "models/random_forest_41/model.joblib"
+  },
+  {
+    "source": "models/confidence/rolling_elo.joblib",
+    "destination": "models/rolling_elo/model.joblib"
+  },
+  {
+    "source": "models/m1/random_forest.joblib",
+    "destination": "models/random_forest_31/model.joblib"
+  },
+  {
+    "source": "models/m2/m2_clean_retuned.joblib",
+    "destination": "models/logistic_regression_enhanced/model.joblib"
+  },
+  {
+    "source": "reports/ablation/metrics.csv",
+    "destination": "reports/ablation/metrics.csv"
+  },
+  {
+    "source": "reports/ceiling_audit/graph_diagnostics.csv",
+    "destination": "reports/ceiling_audit/graph_diagnostics.csv"
+  },
+  {
+    "source": "reports/ceiling_audit/metrics.json",
+    "destination": "reports/ceiling_audit/metrics.json"
+  },
+  {
+    "source": "reports/confidence/archived_validation.csv",
+    "destination": "reports/confidence/archived_validation.csv"
+  },
+  {
+    "source": "reports/confidence/locked_settings.json",
+    "destination": "reports/confidence/locked_settings.json"
+  },
+  {
+    "source": "reports/confidence/predictions.csv",
+    "destination": "reports/confidence/predictions.csv"
+  },
+  {
+    "source": "reports/confidence/run.json",
+    "destination": "reports/confidence/run.json"
+  },
+  {
+    "source": "reports/confidence/summary.csv",
+    "destination": "reports/confidence/summary.csv"
+  },
+  {
+    "source": "reports/confidence_primary/locked_settings.json",
+    "destination": "reports/confidence_primary/locked_settings.json"
+  },
+  {
+    "source": "reports/confidence_primary/predictions.csv",
+    "destination": "reports/confidence_primary/predictions.csv"
+  },
+  {
+    "source": "reports/confidence_primary/run.json",
+    "destination": "reports/confidence_primary/run.json"
+  },
+  {
+    "source": "reports/confidence_primary/summary.csv",
+    "destination": "reports/confidence_primary/summary.csv"
+  },
+  {
+    "source": "reports/four_model_fusion/predictions.csv",
+    "destination": "reports/four_model_fusion/predictions.csv"
+  },
+  {
+    "source": "reports/four_model_fusion/run.json",
+    "destination": "reports/four_model_fusion/run.json"
+  },
+  {
+    "source": "reports/four_model_fusion/summary.csv",
+    "destination": "reports/four_model_fusion/summary.csv"
+  },
+  {
+    "source": "reports/lstm_confidence/lstm.pt",
+    "destination": "models/lstm/model.pt"
+  },
+  {
+    "source": "reports/lstm_confidence/predictions.csv",
+    "destination": "reports/lstm_confidence/predictions.csv"
+  },
+  {
+    "source": "reports/lstm_confidence/run.json",
+    "destination": "reports/lstm_confidence/run.json"
+  },
+  {
+    "source": "reports/lstm_confidence/summary.csv",
+    "destination": "reports/lstm_confidence/summary.csv"
+  },
+  {
+    "source": "reports/m3/lstm_metrics.json",
+    "destination": "reports/neural_models/lstm_metrics.json"
+  },
+  {
+    "source": "reports/m3/lstm_oof.csv",
+    "destination": "reports/neural_models/lstm_oof.csv"
+  },
+  {
+    "source": "reports/m3/lstm_test.csv",
+    "destination": "reports/neural_models/lstm_test.csv"
+  },
+  {
+    "source": "reports/m3/lstm_val.csv",
+    "destination": "reports/neural_models/lstm_val.csv"
+  },
+  {
+    "source": "reports/m3/mlp_metrics.json",
+    "destination": "reports/neural_models/mlp_metrics.json"
+  },
+  {
+    "source": "reports/m3/mlp_oof.csv",
+    "destination": "reports/neural_models/mlp_oof.csv"
+  },
+  {
+    "source": "reports/m3/mlp_val.csv",
+    "destination": "reports/neural_models/mlp_val.csv"
+  },
+  {
+    "source": "reports/m3/stacking_forward_metrics.csv",
+    "destination": "reports/neural_models/stacking_forward_metrics.csv"
+  },
+  {
+    "source": "reports/m3/stacking_forward_predictions.csv",
+    "destination": "reports/neural_models/stacking_forward_predictions.csv"
+  },
+  {
+    "source": "reports/m3/stacking_metrics.json",
+    "destination": "reports/neural_models/stacking_metrics.json"
+  },
+  {
+    "source": "reports/m3/stacking_selection.json",
+    "destination": "reports/neural_models/stacking_selection.json"
+  },
+  {
+    "source": "reports/m3/stacking_test.csv",
+    "destination": "reports/neural_models/stacking_test.csv"
+  },
+  {
+    "source": "reports/m3/stacking_val.csv",
+    "destination": "reports/neural_models/stacking_val.csv"
+  },
+  {
+    "source": "reports/m3/stacking_val_metrics.csv",
+    "destination": "reports/neural_models/stacking_val_metrics.csv"
+  },
+  {
+    "source": "reports/m3/test_manifest.json",
+    "destination": "reports/neural_models/test_manifest.json"
+  },
+  {
+    "source": "reports/m3/test_metrics.json",
+    "destination": "reports/neural_models/test_metrics.json"
+  },
+  {
+    "source": "reports/m4/m2_weights_summary.json",
+    "destination": "reports/calibration/logistic_regression_enhanced_weights_summary.json"
+  },
+  {
+    "source": "reports/m4/metrics.json",
+    "destination": "reports/calibration/metrics.json"
+  },
+  {
+    "source": "reports/primary_models/metrics.csv",
+    "destination": "reports/primary_models/metrics.csv"
+  },
+  {
+    "source": "reports/primary_models/predictions.csv",
+    "destination": "reports/primary_models/predictions.csv"
+  },
+  {
+    "source": "reports/primary_models/provenance.json",
+    "destination": "reports/primary_models/provenance.json"
+  },
+  {
+    "source": "reports/release/m1_oof.csv",
+    "destination": "reports/release/random_forest_31_oof.csv"
+  },
+  {
+    "source": "reports/release/m1_test.csv",
+    "destination": "reports/release/random_forest_31_test.csv"
+  },
+  {
+    "source": "reports/release/m1_val.csv",
+    "destination": "reports/release/random_forest_31_val.csv"
+  },
+  {
+    "source": "reports/release/m2_oof.csv",
+    "destination": "reports/release/logistic_regression_enhanced_oof.csv"
+  },
+  {
+    "source": "reports/release/m2_test.csv",
+    "destination": "reports/release/logistic_regression_enhanced_test.csv"
+  },
+  {
+    "source": "reports/release/m2_val.csv",
+    "destination": "reports/release/logistic_regression_enhanced_val.csv"
+  },
+  {
+    "source": "reports/release/metrics.json",
+    "destination": "reports/release/metrics.json"
+  },
+  {
+    "source": "ai_docs/PLAN.md",
+    "destination": "ai_docs/PLAN.md"
+  },
+  {
+    "source": "ai_docs/README.md",
+    "destination": "ai_docs/README.md"
+  },
+  {
+    "source": "ai_docs/docs/M3_LSTM_STACKING.md",
+    "destination": "ai_docs/docs/LSTM_FUSION.md"
+  },
+  {
+    "source": "ai_docs/docs/TRAINING_PROTOCOL.md",
+    "destination": "ai_docs/docs/TRAINING_PROTOCOL.md"
+  },
+  {
+    "source": "ai_docs/part1-conquer-ctrl/declaration-self-check.md",
+    "destination": "ai_docs/part1-conquer-ctrl/declaration-self-check.md"
+  },
+  {
+    "source": "ai_docs/part1-conquer-ctrl/HANDOFF-FOR-CODEX.md",
+    "destination": "ai_docs/part1-conquer-ctrl/HANDOFF-FOR-CODEX.md"
+  },
+  {
+    "source": "ai_docs/part1-conquer-ctrl/README.md",
+    "destination": "ai_docs/part1-conquer-ctrl/README.md"
+  },
+  {
+    "source": "ai_docs/reports/ALL_MODELS_RESULTS.md",
+    "destination": "ai_docs/reports/ALL_MODELS_RESULTS.md"
+  },
+  {
+    "source": "ai_docs/reports/M1.md",
+    "destination": "ai_docs/reports/RANDOM_FOREST_31.md"
+  },
+  {
+    "source": "ai_docs/reports/M2.md",
+    "destination": "ai_docs/reports/LOGISTIC_REGRESSION_ENHANCED.md"
+  },
+  {
+    "source": "ai_docs/reports/M4.md",
+    "destination": "ai_docs/reports/CALIBRATION.md"
+  },
+  {
+    "source": "ai_docs/reports/README.md",
+    "destination": "ai_docs/reports/README.md"
+  },
+  {
+    "source": "ai_docs/reports/ablation/ABLATION.md",
+    "destination": "ai_docs/reports/ablation/ABLATION.md"
+  },
+  {
+    "source": "ai_docs/reports/basic_models/BASIC_MODELS.md",
+    "destination": "ai_docs/reports/basic_models/BASIC_MODELS.md"
+  },
+  {
+    "source": "ai_docs/reports/ceiling_audit/README.md",
+    "destination": "ai_docs/reports/ceiling_audit/README.md"
+  },
+  {
+    "source": "ai_docs/reports/confidence/example_matchup.txt",
+    "destination": "ai_docs/reports/confidence/example_matchup.txt"
+  },
+  {
+    "source": "ai_docs/reports/confidence/README.md",
+    "destination": "ai_docs/reports/confidence/README.md"
+  },
+  {
+    "source": "ai_docs/reports/confidence_primary/README.md",
+    "destination": "ai_docs/reports/confidence_primary/README.md"
+  },
+  {
+    "source": "ai_docs/reports/four_models/MODELS_COMPARISON.md",
+    "destination": "ai_docs/reports/four_models/MODELS_COMPARISON.md"
+  },
+  {
+    "source": "ai_docs/reports/four_model_fusion/README.md",
+    "destination": "ai_docs/reports/four_model_fusion/README.md"
+  },
+  {
+    "source": "ai_docs/reports/lstm_confidence/README.md",
+    "destination": "ai_docs/reports/lstm_confidence/README.md"
+  },
+  {
+    "source": "ai_docs/reports/m3/LSTM.md",
+    "destination": "ai_docs/reports/neural_models/LSTM.md"
+  },
+  {
+    "source": "ai_docs/reports/m3/MLP.md",
+    "destination": "ai_docs/reports/neural_models/MLP.md"
+  },
+  {
+    "source": "ai_docs/reports/m3/STACKING.md",
+    "destination": "ai_docs/reports/neural_models/STACKING.md"
+  },
+  {
+    "source": "ai_docs/reports/m3/TEST.md",
+    "destination": "ai_docs/reports/neural_models/TEST.md"
+  },
+  {
+    "source": "ai_docs/reports/primary_models/README.md",
+    "destination": "ai_docs/reports/primary_models/README.md"
+  },
+  {
+    "source": "ai_docs/part1-conquer-ctrl/00-data/DATA_PROFILE.txt",
+    "destination": "ai_docs/part1-conquer-ctrl/00-data/DATA_PROFILE.txt"
+  },
+  {
+    "source": "ai_docs/part1-conquer-ctrl/00-data/README.md",
+    "destination": "ai_docs/part1-conquer-ctrl/00-data/README.md"
+  },
+  {
+    "source": "ai_docs/part1-conquer-ctrl/06-models/02-logistic-regression.md",
+    "destination": "ai_docs/part1-conquer-ctrl/06-models/02-logistic-regression.md"
+  },
+  {
+    "source": "ai_docs/part1-conquer-ctrl/06-models/03-random-forest.md",
+    "destination": "ai_docs/part1-conquer-ctrl/06-models/03-random-forest.md"
+  },
+  {
+    "source": "ai_docs/part1-conquer-ctrl/06-models/models-study-guide.md",
+    "destination": "ai_docs/part1-conquer-ctrl/06-models/models-study-guide.md"
+  },
+  {
+    "source": "ai_docs/part1-conquer-ctrl/06-models/README.md",
+    "destination": "ai_docs/part1-conquer-ctrl/06-models/README.md"
+  },
+  {
+    "source": "ai_docs/handoff/m3-experiments/reports/m3_stacking/README.md",
+    "destination": "ai_docs/handoff/model_experiments/reports/stacking/README.md"
+  },
+  {
+    "source": "ai_docs/handoff/m3-experiments/reports/m3_stacking_broad/README.md",
+    "destination": "ai_docs/handoff/model_experiments/reports/stacking_broad/README.md"
+  },
+  {
+    "source": "ai_docs/data/processed/clean_v2/README.md",
+    "destination": "ai_docs/data/processed/clean_v2/README.md"
+  },
+  {
+    "source": "ai_docs/data/processed/clean_v3/README.md",
+    "destination": "ai_docs/data/processed/clean_v3/README.md"
+  },
+  {
+    "source": "dashboard/predictions.js",
+    "destination": "dashboard/predictions.js"
+  },
+  {
+    "source": "part1-conquer-ctrl/00-data/inspect_data.py",
+    "destination": "part1-conquer-ctrl/00-data/inspect_data.py"
+  },
+  {
+    "source": "README.md",
+    "destination": "README.md"
+  },
+  {
+    "source": ".gitignore",
+    "destination": ".gitignore"
+  }
+]

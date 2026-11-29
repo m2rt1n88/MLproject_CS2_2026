@@ -1,4 +1,8 @@
-"""Build the offline Singapore Major dashboard data using the released M2 model."""
+"""Build the offline Singapore Major dashboard using raw 增强逻辑回归 probabilities.
+
+The dashboard is deliberately exempt from the confidence/abstention policy used
+by CLI predictions. Low-confidence probabilities must remain visible here.
+"""
 import hashlib
 from itertools import combinations
 import json
@@ -15,10 +19,10 @@ from scripts.match_splits_and_metrics import ROOT, verify_snapshot
 from scripts.predict_matchup import load_tiers
 from scripts.roster_and_map_features import past_features
 from scripts.team_and_opponent_strength import build as build_strength
-from scripts.train_m1_m2 import predict
+from scripts.train_release_models import predict
 
 DASH = ROOT / 'dashboard'
-MODEL = ROOT / 'models/m2/m2_clean_retuned.joblib'
+MODEL = ROOT / 'models/logistic_regression_enhanced/model.joblib'
 
 
 def build_dashboard_data(event, matches, maps, events, bundle):
@@ -56,7 +60,7 @@ def build_dashboard_data(event, matches, maps, events, bundle):
         features = base.join(roster_features, validate='one_to_one').join(strength, validate='one_to_one')
         probabilities = predict(bundle, features)
     if not (np.isfinite(probabilities).all() and ((0 <= probabilities) & (probabilities <= 1)).all()):
-        raise ValueError('Invalid M2 probabilities')
+        raise ValueError('Invalid 增强逻辑回归 probabilities')
 
     outcomes = pd.concat([matches[['team1', 'date']].rename(columns={'team1': 'team'}),
                           matches[['team2', 'date']].rename(columns={'team2': 'team'})])
@@ -73,7 +77,7 @@ def build_dashboard_data(event, matches, maps, events, bundle):
         covered = team_history[left]['matches'] and team_history[right]['matches']
         predictions[left + '|' + right] = round(float(probabilities[i]), 8) if covered else None
     return {**event, 'historyThrough': str(matches.date.max().date()), 'predictionDay': str(day.date()),
-            'model': 'M2', 'modelSha256': hashlib.sha256(MODEL.read_bytes()).hexdigest(),
+            'model': '增强逻辑回归', 'modelSha256': hashlib.sha256(MODEL.read_bytes()).hexdigest(),
             'teamHistory': team_history, 'predictions': predictions}
 
 
@@ -83,8 +87,8 @@ def main():
     raw = pd.read_csv(ROOT / 'data/raw/cs2_all_tiers_games.csv', low_memory=False)
     matches, maps, raw_maps, _ = clean(raw, load_tiers())
     bundle = joblib.load(MODEL)
-    if bundle['stage'] != 'm2' or bundle['dataset'] != 'v9-clean-v2':
-        raise ValueError('Expected the frozen M2 release')
+    if bundle['stage'] != 'logistic_regression_enhanced' or bundle['dataset'] != 'v9-clean-v2':
+        raise ValueError('Expected the frozen 增强逻辑回归 release')
     data = build_dashboard_data(event, matches, maps, events_for_history(raw_maps, matches), bundle)
     output = json.dumps(data, ensure_ascii=True, separators=(',', ':'), allow_nan=False)
     (DASH / 'predictions.js').write_text('window.SINGAPORE_DATA = ' + output + ';\n', encoding='utf-8')

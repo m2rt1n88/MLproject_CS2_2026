@@ -66,10 +66,10 @@ class SequenceTests(unittest.TestCase):
     def test_future_and_same_day_results_do_not_leak(self):
         target = 60
         day = self.m.date.dt.normalize().iloc[target]
-        m2 = self.m.copy()
-        m2.loc[target, 'team1_won'] = 1 - m2.loc[target, 'team1_won']
-        m2.loc[target, ['score1', 'score2']] = m2.loc[target, ['score2', 'score1']].to_numpy()
-        changed = build_sequences(m2, n_steps=6, k=32)
+        logistic_regression_enhanced = self.m.copy()
+        logistic_regression_enhanced.loc[target, 'team1_won'] = 1 - logistic_regression_enhanced.loc[target, 'team1_won']
+        logistic_regression_enhanced.loc[target, ['score1', 'score2']] = logistic_regression_enhanced.loc[target, ['score2', 'score1']].to_numpy()
+        changed = build_sequences(logistic_regression_enhanced, n_steps=6, k=32)
         # 当天及之前（含同日其他比赛）不变；之后应当有变化，说明测试确实生效
         keep = self.compare_until(changed, day, inclusive=True)
         self.assertFalse(np.array_equal(self.d['seq'][~keep], changed['seq'][~keep]))
@@ -77,10 +77,10 @@ class SequenceTests(unittest.TestCase):
     def test_current_lineup_is_not_used(self):
         target = 60
         day = self.m.date.dt.normalize().iloc[target]
-        m2 = self.m.copy()
+        logistic_regression_enhanced = self.m.copy()
         for i in range(1, 6):
-            m2.loc[target, f'team1_player{i}_id'] = np.nan
-        changed = build_sequences(m2, n_steps=6, k=32)
+            logistic_regression_enhanced.loc[target, f'team1_player{i}_id'] = np.nan
+        changed = build_sequences(logistic_regression_enhanced, n_steps=6, k=32)
         self.compare_until(changed, day, inclusive=True)
 
     def test_row_order_does_not_matter(self):

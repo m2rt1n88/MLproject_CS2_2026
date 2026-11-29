@@ -1,0 +1,13 @@
+{
+  "model": "adaboost",
+  "label": "AdaBoost",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/confidence/summary.csv",
+  "metrics_source_model": "adaboost",
+  "metrics_source_sha256": "5f07d5abe8880be8508260be6197fa4dc59f5e9316bec77379f524ef40892281",
+  "predictions_source": "reports/confidence/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "weights": "models/adaboost/model.joblib",
+  "weights_sha256": "2c30c4c6f3b28c47579749ed5e5b2ccd12c8b341695eab5c9869fb484d12390e"
+}

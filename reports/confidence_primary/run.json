@@ -1,0 +1,100 @@
+{
+  "base_commit": "cbf8e4",
+  "head": "cbf8e4b5d7ef4eca2cbdfff0cd3c26a037314180",
+  "threshold": 0.6,
+  "model_count": 5,
+  "train_n": 7260,
+  "val_n": 1968,
+  "test_n": 2159,
+  "archived_rows": 0,
+  "python": "3.13.3",
+  "sklearn": "1.9.0",
+  "lightgbm": "4.6.0",
+  "settings": {
+    "historical": {
+      "logistic_regression": {
+        "C": 0.03
+      },
+      "linear_svm": {
+        "C": 0.1
+      },
+      "random_forest": {
+        "min_samples_leaf": 36
+      },
+      "adaboost": {
+        "depth": 1
+      },
+      "lightgbm_basic": {
+        "num_leaves": 5,
+        "n_estimators": 110
+      },
+      "lightgbm_roster_map": {
+        "num_leaves": 12,
+        "n_estimators": 50
+      },
+      "bradley_terry": {
+        "C": 0.25
+      },
+      "bradley_terry_context": {
+        "C": 0.05
+      },
+      "lightgbm_enhanced": {
+        "n_estimators": 60,
+        "mult": 1.15
+      }
+    },
+    "tree_depth": 3,
+    "nb_smoothing": 1.0,
+    "knn_k": 135,
+    "mlp_key": "h8_a10_unweighted"
+  },
+  "reproduction": [
+    {
+      "model": "logistic_regression_enhanced",
+      "split": "val",
+      "max_probability_difference": 1.1102230246251565e-16,
+      "classification_and_gate_identical": true
+    },
+    {
+      "model": "logistic_regression_enhanced",
+      "split": "test",
+      "max_probability_difference": 1.7697309695474672e-07,
+      "classification_and_gate_identical": true
+    },
+    {
+      "model": "lightgbm_enhanced",
+      "split": "val",
+      "max_probability_difference": 8.326672684688674e-17,
+      "classification_and_gate_identical": true
+    },
+    {
+      "model": "mlp",
+      "split": "val",
+      "max_probability_difference": 2.220446049250313e-16,
+      "classification_and_gate_identical": true
+    }
+  ],
+  "frozen_files_unchanged": true,
+  "input_checksums": {
+    "data\\processed\\clean_v2\\maps.csv": "ba39a8119b3e7b489edac677f4fc8d94067072006b767fe844b608269f946056",
+    "data\\processed\\clean_v2\\matches.csv": "3d4257adaf2a251dfd81d43c8ea61f53599e10839dbe9605ff6a3f94b398d237",
+    "data\\processed\\clean_v2\\match_quality.csv": "0784ee1659adcc6b69436b9a4c6455ea4750885cdba82d10c9f6e9139cc82c5a",
+    "data\\processed\\clean_v2\\rejected_map_rows.csv": "fd416b9c4d43ebb93bc0978d1a8322dadadc5ae4c4ee359438e5dd456526492f",
+    "data\\processed\\clean_v2\\logistic_regression_enhanced\\train.csv": "fd2938bcfb63ca42ed0a6c2c05a745d9bac84ea9148bc9bf45c7c30f5980dc9b",
+    "data\\processed\\clean_v2\\logistic_regression_enhanced\\val.csv": "9ea174ab9f11d05c5de91c24bb4a511d6b83e7416a9a3219331d1076e347b3d2",
+    "data\\processed\\clean_v2\\manifest.json": "c7178bb791032cedf9894d7dfcad75e92d33ef8ad854a68fd99cf466d04fc3ae",
+    "models\\random_forest_31\\model.joblib": "9bd99046cc09e2c01adbd6dffe79c41a0685ad55f5016a48b9dc22f13deaafaa",
+    "models\\logistic_regression_enhanced\\model.joblib": "99bec551faf07fdb3235d506b83148054e19cd1ba6e44480f867f2cd88a370f3",
+    "reports\\release\\random_forest_31_oof.csv": "a1d618d0cf6ffdcff3ff398dd1e491837d2ec3dab3c7def79a67c38e1587ad60",
+    "reports\\release\\random_forest_31_test.csv": "1733fa44911a62f73170f339420fdf9053ff5b20cb7529cd2f31b3bf61e23cd5",
+    "reports\\release\\random_forest_31_val.csv": "59f23f30fb667ee32f0f5449575ac823449cc9ae657f90426b90d9b6d2edcc20",
+    "reports\\release\\logistic_regression_enhanced_oof.csv": "64c8989a113d8683b42e4ff0e4a99aeb9dcd586a6ab478195ea7fdf5f7d2e42c",
+    "reports\\release\\logistic_regression_enhanced_test.csv": "f685476cffa16039d94f11555320db4e3b14075f9a096d29c6d1793bd78f9207",
+    "reports\\release\\logistic_regression_enhanced_val.csv": "e868917415c9f855cf1d518824cf801e4418040b6f13a5ae8f8965afe1aaa3c3",
+    "reports\\release\\metrics.json": "7f898a0322ec1e590b2562957aa71e7b74c802026f4487d35a6705f58ab51985",
+    "reports\\release\\test_features.csv": "66a6a77c7f919013bb5b6791d660eff4b6dfb550702c95cae5df6fb7f5496a6d",
+    "reports\\release\\test_manifest.json": "bc7c3ad61d2c2f0ec4c4fe75ba7dea7357d9fdfc926dbe12f8ffc6bc15249644",
+    "reports\\neural_models\\mlp_oof.csv": "da85c7efc636762418111804a9ff512bbb818b1e9225a186491d361138bbdbcb",
+    "reports\\neural_models\\mlp_val.csv": "1aa11a973ae06472ed3f8d9adb23efc411284e6e395837008056c2aa024def2d"
+  }
+}

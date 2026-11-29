@@ -45,6 +45,7 @@ function teamSide(team, tenths, favorite) {
 }
 
 function matchup(a, b, p) {
+  // Dashboard-only exception: display every available probability, without the CLI's 60% gate.
   // Round one side and use its complement so the labels always add up to 100%.
   const left = p === null ? null : Math.round(p * 1000);
   const right = left === null ? null : 1000 - left;

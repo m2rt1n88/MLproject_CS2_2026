@@ -40,7 +40,7 @@
     "maps.csv": "ba39a8119b3e7b489edac677f4fc8d94067072006b767fe844b608269f946056",
     "match_quality.csv": "0784ee1659adcc6b69436b9a4c6455ea4750885cdba82d10c9f6e9139cc82c5a",
     "rejected_map_rows.csv": "fd416b9c4d43ebb93bc0978d1a8322dadadc5ae4c4ee359438e5dd456526492f",
-    "m2/train.csv": "fd2938bcfb63ca42ed0a6c2c05a745d9bac84ea9148bc9bf45c7c30f5980dc9b",
-    "m2/val.csv": "9ea174ab9f11d05c5de91c24bb4a511d6b83e7416a9a3219331d1076e347b3d2"
+    "logistic_regression_enhanced/train.csv": "fd2938bcfb63ca42ed0a6c2c05a745d9bac84ea9148bc9bf45c7c30f5980dc9b",
+    "logistic_regression_enhanced/val.csv": "9ea174ab9f11d05c5de91c24bb4a511d6b83e7416a9a3219331d1076e347b3d2"
   }
 }

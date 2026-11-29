@@ -1,0 +1,9 @@
+{
+  "selection_sha256": "4168783b54293f5302584bc02366432b6da8b5c77e20ca34575076b6600fe2de",
+  "validation_hash": "9ea174ab9f11d05c5de91c24bb4a511d6b83e7416a9a3219331d1076e347b3d2",
+  "confirmed": {
+    "weighted_mean": false,
+    "logit_stack": false
+  },
+  "test_evaluated": false
+}

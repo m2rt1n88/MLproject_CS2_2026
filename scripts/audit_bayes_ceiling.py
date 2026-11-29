@@ -125,7 +125,7 @@ def rebuild():
     from scripts.roster_and_map_features import past_features
     from scripts.team_and_opponent_strength import build as build_strength
     from scripts.match_splits_and_metrics import verify_snapshot
-    from scripts.train_m1_m2 import design
+    from scripts.train_release_models import design
     verify_snapshot()
     m,maps,raw_maps,_ = clean(pd.read_csv(ROOT/'data/raw/cs2_all_tiers_games.csv',low_memory=False),load_tiers())
     print('Rebuilding prematch features...', flush=True)
@@ -148,7 +148,7 @@ def representations(rows, design):
     iqr[iqr < 1e-10] = std[iqr < 1e-10]
     # Both rescalings are invertible and contain exactly the same information.
     # Anisotropic and isotropic PCA transformations are NOT equivalent.
-    result = {'m2_standard': z, 'm2_robust_scale': (x-med)/iqr}
+    result = {'logistic_regression_enhanced_standard': z, 'logistic_regression_enhanced_robust_scale': (x-med)/iqr}
     # Strength-only projection discards information: bounds concern this projection.
     strength = ['diff_elo','diff_graph90','diff_graph270','diff_team_player','diff_player_team']
     result['strength5_standard'] = z[:,[design.columns.get_loc(c) for c in strength]]
@@ -216,9 +216,9 @@ def main():
                                 'Reversible scaling should not change the population Bayes optimum.',
                                 'The label-generating process and future deployment distribution are unknown.'],
                 'representations':{}}
-        pred = pd.read_csv(ROOT/'reports/release/m2_test.csv')
+        pred = pd.read_csv(ROOT/'reports/release/logistic_regression_enhanced_test.csv')
         test = rows[rows.split.eq('test')].copy()
-        result['m2_observed'] = daily_model_summary(test,pred)
+        result['logistic_regression_enhanced_observed'] = daily_model_summary(test,pred)
         flat=[]
         for name, full in reps.items():
             result['representations'][name]={}
@@ -238,7 +238,7 @@ def main():
                     aligned=part[['match_id','team1_won']].merge(pred,on='match_id',validate='one_to_one')
                     assert np.array_equal(aligned.match_id,part.match_id)
                     score=logit(np.clip(aligned.p_team1.to_numpy(),1e-10,1-1e-10))
-                    item['synthetic_probability_source']='released M2 log odds; deterministic from full M2 inputs'
+                    item['synthetic_probability_source']='released 增强逻辑回归 log odds; deterministic from full 增强逻辑回归 inputs'
                     if name=='strength5_standard':
                         score=x.loc[mask,'diff_elo'].to_numpy()
                         item['synthetic_probability_source']='diff_elo (included in strength5)'
@@ -264,8 +264,8 @@ def main():
                              'mst_plugin_lower':graph['mst_limit_plugin']['lower'],
                              'mst_plugin_upper':graph['mst_limit_plugin']['upper']})
                 print(name,split,json.dumps(graph),flush=True)
-        paths=['reports/release/m2_test.csv','data/processed/clean_v2/m2/train.csv',
-               'data/processed/clean_v2/m2/val.csv','scripts/audit_bayes_ceiling.py']
+        paths=['reports/release/logistic_regression_enhanced_test.csv','data/processed/clean_v2/logistic_regression_enhanced/train.csv',
+               'data/processed/clean_v2/logistic_regression_enhanced/val.csv','scripts/audit_bayes_ceiling.py']
         result['sha256']={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in paths}
         import scipy,sklearn,threadpoolctl
         result['versions']={'numpy':np.__version__,'pandas':pd.__version__,

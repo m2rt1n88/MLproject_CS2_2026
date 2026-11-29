@@ -1,0 +1,262 @@
+{
+  "primary": {
+    "name": "logistic_regression_enhanced+lstm/mean",
+    "kind": "mean",
+    "models": [
+      "logistic_regression_enhanced",
+      "lstm"
+    ],
+    "weights": [
+      0.5,
+      0.5
+    ]
+  },
+  "primary_reason": "lowest pooled forward log loss among candidates passing the gate",
+  "bases_present": [
+    "random_forest_31",
+    "mlp",
+    "lstm"
+  ],
+  "bases_missing": [],
+  "inputs": {
+    "reports/release/logistic_regression_enhanced_oof.csv": "64c8989a113d8683b42e4ff0e4a99aeb9dcd586a6ab478195ea7fdf5f7d2e42c",
+    "reports/release/logistic_regression_enhanced_val.csv": "e868917415c9f855cf1d518824cf801e4418040b6f13a5ae8f8965afe1aaa3c3",
+    "reports/release/random_forest_31_oof.csv": "a1d618d0cf6ffdcff3ff398dd1e491837d2ec3dab3c7def79a67c38e1587ad60",
+    "reports/release/random_forest_31_val.csv": "59f23f30fb667ee32f0f5449575ac823449cc9ae657f90426b90d9b6d2edcc20",
+    "reports/neural_models/mlp_oof.csv": "da85c7efc636762418111804a9ff512bbb818b1e9225a186491d361138bbdbcb",
+    "reports/neural_models/mlp_val.csv": "1aa11a973ae06472ed3f8d9adb23efc411284e6e395837008056c2aa024def2d",
+    "reports/neural_models/lstm_oof.csv": "33f3a71fcdfc728ccbbf613582ca27645d480320c78a52fde636e09de2e99b63",
+    "reports/neural_models/lstm_val.csv": "67633f50e09b53d6142c221b532a77129ff046d8e59aaaeba9984addfe9fd894"
+  },
+  "forward": {
+    "logistic_regression_enhanced": {
+      "n": 4998,
+      "acc": 0.6138455382152861,
+      "logloss": 0.6532899332615583,
+      "brier": 0.23075340202309555
+    },
+    "scaled_logistic_regression_enhanced": {
+      "n": 4998,
+      "acc": 0.6138455382152861,
+      "logloss": 0.6540042755518303,
+      "brier": 0.2310288800979801
+    },
+    "logistic_regression_enhanced+random_forest_31/mean": {
+      "n": 4998,
+      "acc": 0.6132452981192477,
+      "logloss": 0.6556722421474775,
+      "brier": 0.2318727259826057
+    },
+    "logistic_regression_enhanced+random_forest_31/convex": {
+      "n": 4998,
+      "acc": 0.6138455382152861,
+      "logloss": 0.6532899332615584,
+      "brier": 0.23075340202309555
+    },
+    "logistic_regression_enhanced+random_forest_31/logit": {
+      "n": 4998,
+      "acc": 0.6132452981192477,
+      "logloss": 0.6540621521921559,
+      "brier": 0.23105961459520827
+    },
+    "logistic_regression_enhanced+mlp/mean": {
+      "n": 4998,
+      "acc": 0.6126450580232092,
+      "logloss": 0.653002478726186,
+      "brier": 0.23065657653289043
+    },
+    "logistic_regression_enhanced+mlp/convex": {
+      "n": 4998,
+      "acc": 0.6138455382152861,
+      "logloss": 0.6532899332615583,
+      "brier": 0.23075340202309555
+    },
+    "logistic_regression_enhanced+mlp/logit": {
+      "n": 4998,
+      "acc": 0.6138455382152861,
+      "logloss": 0.6540042755535977,
+      "brier": 0.23102888009856304
+    },
+    "logistic_regression_enhanced+lstm/mean": {
+      "n": 4998,
+      "acc": 0.615046018407363,
+      "logloss": 0.6516577012938797,
+      "brier": 0.23001796344699882
+    },
+    "logistic_regression_enhanced+lstm/convex": {
+      "n": 4998,
+      "acc": 0.615046018407363,
+      "logloss": 0.6527488324643296,
+      "brier": 0.23051251029652067
+    },
+    "logistic_regression_enhanced+lstm/logit": {
+      "n": 4998,
+      "acc": 0.6146458583433373,
+      "logloss": 0.6540625276397227,
+      "brier": 0.23107090055146282
+    },
+    "logistic_regression_enhanced+all/logit": {
+      "n": 4998,
+      "acc": 0.615046018407363,
+      "logloss": 0.6541147546817572,
+      "brier": 0.23109559299803786
+    }
+  },
+  "val": {
+    "logistic_regression_enhanced": {
+      "role": "control",
+      "n": 1968,
+      "acc": 0.6326219512195121,
+      "logloss": 0.6337791847010162,
+      "brier": 0.2218188944603513,
+      "d_logloss_vs_logistic_regression_enhanced": 0.0,
+      "ci_lo": 0.0,
+      "ci_hi": 0.0
+    },
+    "scaled_logistic_regression_enhanced": {
+      "role": "control",
+      "n": 1968,
+      "acc": 0.6326219512195121,
+      "logloss": 0.6340152394761567,
+      "brier": 0.22191460516090428,
+      "d_logloss_vs_logistic_regression_enhanced": 0.00023605477514035877,
+      "ci_lo": -0.000144411043594829,
+      "ci_hi": 0.0006117711055929044
+    },
+    "logistic_regression_enhanced+random_forest_31/mean": {
+      "role": "diagnostic",
+      "n": 1968,
+      "acc": 0.6361788617886179,
+      "logloss": 0.6352832864777389,
+      "brier": 0.2223586603948057,
+      "d_logloss_vs_logistic_regression_enhanced": 0.0015041017767226427,
+      "ci_lo": -0.0021351047187541153,
+      "ci_hi": 0.005129050212773706
+    },
+    "logistic_regression_enhanced+random_forest_31/convex": {
+      "role": "diagnostic",
+      "n": 1968,
+      "acc": 0.6336382113821138,
+      "logloss": 0.6336181142492483,
+      "brier": 0.22174178018659413,
+      "d_logloss_vs_logistic_regression_enhanced": -0.00016107045176794527,
+      "ci_lo": -0.00043108245980387976,
+      "ci_hi": 0.00010652123877756759
+    },
+    "logistic_regression_enhanced+random_forest_31/logit": {
+      "role": "diagnostic",
+      "n": 1968,
+      "acc": 0.6351626016260162,
+      "logloss": 0.6340101052107117,
+      "brier": 0.221912283032914,
+      "d_logloss_vs_logistic_regression_enhanced": 0.00023092050969527196,
+      "ci_lo": -0.0001487129073268772,
+      "ci_hi": 0.0006077496543555055
+    },
+    "logistic_regression_enhanced+mlp/mean": {
+      "role": "diagnostic",
+      "n": 1968,
+      "acc": 0.633130081300813,
+      "logloss": 0.6345911689974844,
+      "brier": 0.22211333439441153,
+      "d_logloss_vs_logistic_regression_enhanced": 0.0008119842964680942,
+      "ci_lo": -0.0005409709372928576,
+      "ci_hi": 0.002131460002854165
+    },
+    "logistic_regression_enhanced+mlp/convex": {
+      "role": "diagnostic",
+      "n": 1968,
+      "acc": 0.6326219512195121,
+      "logloss": 0.6338212835441127,
+      "brier": 0.22183448560833238,
+      "d_logloss_vs_logistic_regression_enhanced": 4.209884309639231e-05,
+      "ci_lo": -9.895301736202669e-05,
+      "ci_hi": 0.00018116743724040906
+    },
+    "logistic_regression_enhanced+mlp/logit": {
+      "role": "diagnostic",
+      "n": 1968,
+      "acc": 0.6326219512195121,
+      "logloss": 0.6340152394766494,
+      "brier": 0.22191460516110356,
+      "d_logloss_vs_logistic_regression_enhanced": 0.00023605477563304358,
+      "ci_lo": -0.00014441104379253993,
+      "ci_hi": 0.00061177110676752
+    },
+    "logistic_regression_enhanced+lstm/mean": {
+      "role": "primary",
+      "n": 1968,
+      "acc": 0.6336382113821138,
+      "logloss": 0.6323770028185156,
+      "brier": 0.22121855882736838,
+      "d_logloss_vs_logistic_regression_enhanced": -0.001402181882500725,
+      "ci_lo": -0.003640491647932567,
+      "ci_hi": 0.0008423718273833985
+    },
+    "logistic_regression_enhanced+lstm/convex": {
+      "role": "diagnostic",
+      "n": 1968,
+      "acc": 0.6341463414634146,
+      "logloss": 0.6327850957076155,
+      "brier": 0.2213871931386524,
+      "d_logloss_vs_logistic_regression_enhanced": -0.0009940889934006564,
+      "ci_lo": -0.0020598968886697553,
+      "ci_hi": 5.9389947084065825e-05
+    },
+    "logistic_regression_enhanced+lstm/logit": {
+      "role": "diagnostic",
+      "n": 1968,
+      "acc": 0.633130081300813,
+      "logloss": 0.6336320179437109,
+      "brier": 0.22172400126352085,
+      "d_logloss_vs_logistic_regression_enhanced": -0.00014716675730533442,
+      "ci_lo": -0.001518609796269667,
+      "ci_hi": 0.001192830840415498
+    },
+    "logistic_regression_enhanced+all/logit": {
+      "role": "diagnostic",
+      "n": 1968,
+      "acc": 0.633130081300813,
+      "logloss": 0.6336320179358842,
+      "brier": 0.2217240012602017,
+      "d_logloss_vs_logistic_regression_enhanced": -0.00014716676513199228,
+      "ci_lo": -0.001518609806835704,
+      "ci_hi": 0.0011928308411810744
+    },
+    "random_forest_31": {
+      "role": "base-diagnostic",
+      "n": 1968,
+      "acc": 0.6158536585365854,
+      "logloss": 0.6441884106170773,
+      "brier": 0.22641246041849064,
+      "d_logloss_vs_logistic_regression_enhanced": 0.010409225916061162,
+      "ci_lo": 0.0033573049484830566,
+      "ci_hi": 0.017626380979951364
+    },
+    "mlp": {
+      "role": "base-diagnostic",
+      "n": 1968,
+      "acc": 0.6346544715447154,
+      "logloss": 0.6361639012731087,
+      "brier": 0.2227124935569721,
+      "d_logloss_vs_logistic_regression_enhanced": 0.002384716572092566,
+      "ci_lo": -0.0001952197494555097,
+      "ci_hi": 0.004917722293824209
+    },
+    "lstm": {
+      "role": "base-diagnostic",
+      "n": 1968,
+      "acc": 0.6366869918699187,
+      "logloss": 0.6336162322950718,
+      "brier": 0.2218314099052112,
+      "d_logloss_vs_logistic_regression_enhanced": -0.0001629524059445257,
+      "ci_lo": -0.004735023273663711,
+      "ci_hi": 0.004315582737287712
+    }
+  },
+  "bootstrap": {
+    "unit": "match day",
+    "reps": 2000,
+    "seed": 2026
+  }
+}

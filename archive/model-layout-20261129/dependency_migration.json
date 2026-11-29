@@ -1,0 +1,150 @@
+[
+  {
+    "source": "handoff/m3-experiments/scripts/audit_reference_aliases.py",
+    "destination": "scripts/model_families/audit_reference_aliases.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/build_tables.py",
+    "destination": "scripts/model_families/build_tables.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/compare_team_player.py",
+    "destination": "scripts/model_families/compare_team_player.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/experiment_m3_stacking.py",
+    "destination": "scripts/model_families/experiment_stacking.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/experiment_m3_stacking_broad.py",
+    "destination": "scripts/model_families/experiment_stacking_broad.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/m2_ratings.py",
+    "destination": "scripts/model_families/logistic_regression_enhanced_ratings.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/optimize_m2.py",
+    "destination": "scripts/model_families/optimize_logistic_regression_enhanced.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/prepare_m2.py",
+    "destination": "scripts/model_families/prepare_logistic_regression_enhanced.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/prepare_training.py",
+    "destination": "scripts/model_families/prepare_training.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/retrain_m2_clean.py",
+    "destination": "scripts/model_families/retrain_logistic_regression_clean.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/retune_m2_clean.py",
+    "destination": "scripts/model_families/retune_logistic_regression_enhanced_clean.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/training_protocol.py",
+    "destination": "scripts/model_families/training_protocol.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/train_m1.py",
+    "destination": "scripts/model_families/train_baseline_models.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/train_m2.py",
+    "destination": "scripts/model_families/train_logistic_regression.py"
+  },
+  {
+    "source": "handoff/m3-experiments/scripts/trial_external_history.py",
+    "destination": "scripts/model_families/trial_external_history.py"
+  },
+  {
+    "source": "handoff/m3-experiments/tests/test_m3_stacking.py",
+    "destination": "tests/test_historical_stacking.py"
+  },
+  {
+    "source": "handoff/m3-experiments/tests/test_m3_stacking_broad.py",
+    "destination": "tests/test_historical_stacking_broad.py"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m2_optimization/selection.json",
+    "destination": "reports/model_experiments/logistic_regression_enhanced_optimization/selection.json"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking/selection.json",
+    "destination": "reports/model_experiments/stacking/selection.json"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking/train_forward_metrics.csv",
+    "destination": "reports/model_experiments/stacking/train_forward_metrics.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking/train_forward_predictions.csv",
+    "destination": "reports/model_experiments/stacking/train_forward_predictions.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking/validation.json",
+    "destination": "reports/model_experiments/stacking/validation.json"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking/validation_metrics.csv",
+    "destination": "reports/model_experiments/stacking/validation_metrics.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking/validation_predictions.csv",
+    "destination": "reports/model_experiments/stacking/validation_predictions.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking_broad/selection.json",
+    "destination": "reports/model_experiments/stacking_broad/selection.json"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking_broad/train_forward_metrics.csv",
+    "destination": "reports/model_experiments/stacking_broad/train_forward_metrics.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking_broad/train_forward_predictions.csv",
+    "destination": "reports/model_experiments/stacking_broad/train_forward_predictions.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking_broad/validation.json",
+    "destination": "reports/model_experiments/stacking_broad/validation.json"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking_broad/validation_metrics.csv",
+    "destination": "reports/model_experiments/stacking_broad/validation_metrics.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m3_stacking_broad/validation_predictions.csv",
+    "destination": "reports/model_experiments/stacking_broad/validation_predictions.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m2_clean_v2/families/metrics.csv",
+    "destination": "reports/model_experiments/logistic_regression_enhanced_clean_v2/families/metrics.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m2_clean_v2/families/oof.csv",
+    "destination": "reports/model_experiments/logistic_regression_enhanced_clean_v2/families/oof.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m2_clean_v2/families/selection.json",
+    "destination": "reports/model_experiments/logistic_regression_enhanced_clean_v2/families/selection.json"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m2_clean_v2/families/val.csv",
+    "destination": "reports/model_experiments/logistic_regression_enhanced_clean_v2/families/val.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m2_clean_v2/retune/selection.json",
+    "destination": "reports/model_experiments/logistic_regression_enhanced_clean_v2/retune/selection.json"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m2_clean_v2/roster_map_trial/external_train.csv",
+    "destination": "reports/model_experiments/logistic_regression_enhanced_clean_v2/roster_map_trial/external_train.csv"
+  },
+  {
+    "source": "handoff/m3-experiments/reports/m2_clean_v2/roster_map_trial/external_val.csv",
+    "destination": "reports/model_experiments/logistic_regression_enhanced_clean_v2/roster_map_trial/external_val.csv"
+  }
+]

@@ -105,8 +105,8 @@ def fig_selective():
     fig, ax = plt.subplots(figsize=(7.4, 4.2))
     series = {}
     labels = {}
-    for stage, name, color, lw in (("m1", "M1 随机森林", GRAY, 1.8),
-                                   ("m2", "M2 增强逻辑回归", BLUE, 2.6)):
+    for stage, name, color, lw in (("random_forest_31", "随机森林（31 特征）", GRAY, 1.8),
+                                   ("logistic_regression_enhanced", "增强逻辑回归", BLUE, 2.6)):
         d = load_preds(stage)
         p, y = d.p_team1.to_numpy(), d.y_true.to_numpy()
         acc = coverage_curve(p, y, grid)
@@ -118,7 +118,7 @@ def fig_selective():
     ax.axhline(70, color=ORANGE, linestyle="--", linewidth=1.3)
     ax.text(3.2, 70.8, "70%", color=ORANGE, fontsize=10.5, fontweight="bold", ha="left")
 
-    p, y = series["m2"]
+    p, y = series["logistic_regression_enhanced"]
     conf = np.abs(p - .5)
     m = conf >= 0.10
     cov, a = m.mean(), ((p[m] > .5) == y[m]).mean()
@@ -159,8 +159,8 @@ def fig_reliability():
     fig, (ax, axh) = plt.subplots(
         2, 1, figsize=(7.0, 4.8), gridspec_kw={"height_ratios": [4, 1], "hspace": 0.08}, sharex=True)
     ax.plot([0, 1], [0, 1], color=GRAY, linestyle="--", linewidth=1.2, label="完美校准")
-    for stage, name, color, mk in (("m1", "M1 随机森林", GRAY, "s"),
-                                   ("m2", "M2 增强逻辑回归", BLUE, "o")):
+    for stage, name, color, mk in (("random_forest_31", "随机森林（31 特征）", GRAY, "s"),
+                                   ("logistic_regression_enhanced", "增强逻辑回归", BLUE, "o")):
         d = load_preds(stage)
         p, y = d.p_team1.to_numpy(), d.y_true.to_numpy()
         r = reliability(p, y)
@@ -175,7 +175,7 @@ def fig_reliability():
     style(ax)
     ax.grid(axis="x", color="#f0f0f0", linewidth=0.7)
 
-    d = load_preds("m2")
+    d = load_preds("logistic_regression_enhanced")
     p = d.p_team1.to_numpy()
     axh.hist(p, bins=np.linspace(0, 1, 21), color=BLUE, alpha=0.35)
     axh.set_ylabel("场次", fontsize=9)

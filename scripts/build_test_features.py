@@ -1,4 +1,4 @@
-"""为最终测试期生成赛前特征，并用已冻结的 M1/M2 权重各预测一次。
+"""为最终测试期生成赛前特征，并用已冻结的 随机森林（31 特征）/增强逻辑回归 权重各预测一次。
 
 设计原则：
   * 不改任何冻结产物（clean_v2 的 train/val、manifest、模型权重都不碰）。
@@ -12,8 +12,8 @@
     python -B -m scripts.build_test_features
 
 输出：
-    reports/release/m1_test.csv
-    reports/release/m2_test.csv
+    reports/release/random_forest_31_test.csv
+    reports/release/logistic_regression_enhanced_test.csv
     reports/release/test_features.csv   （供 selective_report 取 tier）
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ from scripts.match_splits_and_metrics import (PREDICTION_COLUMNS, ROOT, csv_chec
     prediction_table, probability_metrics, validate_predictions, verify_snapshot)
 from scripts.roster_and_map_features import past_features
 from scripts.team_and_opponent_strength import build as build_strength
-from scripts.train_m1_m2 import MODELS, predict
+from scripts.train_release_models import MODELS, predict
 
 RAW = ROOT / "data/raw"
 CLEAN = ROOT / "data/processed/clean_v2"
@@ -54,7 +54,7 @@ def load_tiers() -> pd.Series:
 def check_against_release(features: pd.DataFrame) -> None:
     """本次重算的 train/val 特征必须与已发布版本完全一致。"""
     for split in ("train", "val"):
-        released = pd.read_csv(CLEAN / "m2" / f"{split}.csv", parse_dates=["date"])
+        released = pd.read_csv(CLEAN / "logistic_regression_enhanced" / f"{split}.csv", parse_dates=["date"])
         rebuilt = features[features.split.eq(split)].reset_index(drop=True)
         if list(rebuilt.match_id) != list(released.match_id):
             raise SystemExit(f"{split}: 行顺序或比赛集合与已发布版本不一致")
@@ -104,8 +104,8 @@ def main() -> None:
     print(f"测试期 {len(test):,} 场  {test.date.min().date()} → {test.date.max().date()}", flush=True)
 
     for stage, name in MODELS.items():
-        bundle = joblib.load(ROOT / "models" / stage / (name + ".joblib"))
-        if bundle.get("train_sha256") != csv_checksum(CLEAN / "m2/train.csv"):
+        bundle = joblib.load(ROOT / "models" / stage / "model.joblib")
+        if bundle.get("train_sha256") != csv_checksum(CLEAN / "logistic_regression_enhanced/train.csv"):
             raise SystemExit(f"{stage}: 权重不是基于当前 clean_v2 训练的，拒绝预测")
         p = predict(bundle, test)
         table = prediction_table(test, p, name)

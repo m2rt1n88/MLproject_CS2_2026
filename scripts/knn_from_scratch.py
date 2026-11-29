@@ -20,7 +20,7 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
-from scripts.train_m1_m2 import design, partition
+from scripts.train_release_models import design, partition
 
 K = 135
 

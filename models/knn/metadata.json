@@ -1,0 +1,13 @@
+{
+  "model": "knn",
+  "label": "KNN",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/confidence_primary/summary.csv",
+  "metrics_source_model": "knn",
+  "metrics_source_sha256": "78aa34e6d35fa8653e321e5c9aefc8485f88a656f636e3eeb8d17c0b3ca0eff8",
+  "predictions_source": "reports/confidence_primary/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "weights": "models/knn/model.joblib",
+  "weights_sha256": "6f050eaf142a1cc5601ce977913a08147156cd46c7a7602b3082375734904e04"
+}

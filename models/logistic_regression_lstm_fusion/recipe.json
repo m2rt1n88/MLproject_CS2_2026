@@ -1,0 +1,14 @@
+{
+  "models": [
+    "logistic_regression_enhanced",
+    "lstm"
+  ],
+  "weights": [
+    0.5,
+    0.5
+  ],
+  "method": "probability_mean",
+  "threshold": 0.6,
+  "filter_after_fusion": true,
+  "learned_weights": false
+}

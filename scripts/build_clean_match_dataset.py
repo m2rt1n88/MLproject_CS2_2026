@@ -106,9 +106,9 @@ def main():
     with threadpool_limits(limits=1): extra=build(m_hist,maps_hist)
     features=p0.merge(p1,on='match_id',validate='one_to_one').merge(extra,on='match_id',validate='one_to_one')
     assert len(features)==len(m_hist) and features.bo_missing.eq(1).all() and not features.is_swapped.any()
-    OUT.mkdir(parents=True,exist_ok=True); (OUT/'m2').mkdir(exist_ok=True)
+    OUT.mkdir(parents=True,exist_ok=True); (OUT/'logistic_regression_enhanced').mkdir(exist_ok=True)
     files={ 'matches.csv':m, 'maps.csv':maps,'match_quality.csv':quality,'rejected_map_rows.csv':rejected,
-            **{f'm2/{s}.csv':features[features.split.eq(s)] for s in ('train','val')}}
+            **{f'logistic_regression_enhanced/{s}.csv':features[features.split.eq(s)] for s in ('train','val')}}
     for name,frame in files.items(): frame.to_csv(OUT/name,index=False)
     summary={'version':'v9-clean-v2','source_manifest_sha256':csv_checksum(ROOT/'data/v9_manifest.json'),'counts':EXPECTED_COUNTS,
              'map_rows':len(maps),'rejected_ambiguous_map_rows':len(rejected),'bo_policy':'reported value audit only; unknown for all pre-match rows until a pre-match source is verified',

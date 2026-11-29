@@ -11,10 +11,8 @@
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+import argparse
 
-import joblib
 import numpy as np
 import pandas as pd
 import tzdata  # noqa: F401  （保证 pandas 时区解析可用）
@@ -25,7 +23,8 @@ from scripts.build_clean_match_dataset import clean, events_for_history
 from scripts.match_splits_and_metrics import ROOT
 from scripts.roster_and_map_features import past_features
 from scripts.team_and_opponent_strength import build as build_strength
-from scripts.train_m1_m2 import design, predict
+from scripts.confidence import decisions
+from scripts.model_registry import LABELS, load_model, probabilities, model_names
 
 RAW = ROOT / "data/raw"
 CLEAN = ROOT / "data/processed/clean_v2"
@@ -98,15 +97,27 @@ def build_with_fake(a: str, b: str):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if len(args) >= 2 and args[0] in ('--list',):
-        raise SystemExit("用 --list 时只给一个关键词")
-
-    bundle = joblib.load(ROOT / "models/m2/m2_clean_retuned.joblib")
-    a, b = args[0], args[1]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('team1', nargs='?')
+    parser.add_argument('team2', nargs='?')
+    parser.add_argument('--list', dest='query', help='按关键词查队名')
+    parser.add_argument('--model', choices=['all', 'all-variants', *LABELS], default='logistic_regression_enhanced')
+    parser.add_argument('--confidence-threshold', type=float, default=.60)
+    args = parser.parse_args()
+    decisions([], args.confidence_threshold)
+    if args.query is not None:
+        raw = pd.read_csv(RAW/'cs2_all_tiers_games.csv', usecols=['team1', 'team2'])
+        names = pd.unique(pd.concat([raw.team1, raw.team2]).dropna())
+        print('\n'.join(sorted(n for n in names if args.query.casefold() in n.casefold())))
+        return
+    if args.team1 is None or args.team2 is None:
+        parser.error('请给出两支队伍，或使用 --list 关键词')
+    a, b = args.team1, args.team2
+    models = {name: load_model(name) for name in model_names(args.model)}
 
     feats_all, matches = build_with_fake(a, b)
     row = feats_all.iloc[[0]]
+    matches = matches.loc[~matches.match_id.eq(FAKE_ID)]  # 假想赛果不能计入历史战绩。
 
     print("=" * 66)
     print(f"假想对局：{a}  vs  {b}")
@@ -132,16 +143,16 @@ def main():
               f"阵容重合 {ov if pd.notna(ov) else float('nan'):.2f}   "
               f"ADR {adr if pd.notna(adr) else float('nan'):.1f}")
 
-    p = float(predict(bundle, row)[0])
     print("\n" + "=" * 66)
-    print(f"  模型给出的概率：P({a} 胜) = {p:.4f}  →  P({b} 胜) = {1-p:.4f}")
-    print(f"  把握度 |p-0.5| = {abs(p-0.5):.3f}")
-    if abs(p - 0.5) < 0.10:
-        print("  → 低于 0.10 的阈值，模型在这个对局上属于「不愿下判断」")
-    elif abs(p - 0.5) < 0.15:
-        print("  → 超过 0.10 的阈值，属于「可以下判断」的场次")
-    else:
-        print("  → 超过 0.15，属于高把握场次（测试集上这类场次准确率约 75%）")
+    print(f"  输出判断的置信度门槛：{args.confidence_threshold:.0%}")
+    for name, model in models.items():
+        result = decisions(probabilities(model, row), args.confidence_threshold).iloc[0]
+        print(f"  {LABELS[name]}：{a} {result.p_team1:.2%} / {b} {1-result.p_team1:.2%}")
+        if result.accepted:
+            winner = a if result.predicted_team == 1 else b
+            print(f"    → 预测 {winner} 获胜（置信度 {result.confidence:.2%}）")
+        else:
+            print(f"    → 把握不足，暂不预测（置信度 {result.confidence:.2%}）")
     print("=" * 66)
     print("\n注意：这是一场**从未发生**的比赛，但特征不是编的。")
     print("      · 两队状态取自各自最后一场之前（截至 2026-10-30），是真实的")

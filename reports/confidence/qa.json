@@ -1,0 +1,10 @@
+{
+  "unit_tests_passed": 55,
+  "label_free_cli_models": 18,
+  "label_free_cli_matches": 16,
+  "predictions_checked": 288,
+  "abstention_winner_blank": true,
+  "real_matchup_cli_models": 18,
+  "export_rows_verified": 74286,
+  "frozen_file_checksums_verified": true
+}

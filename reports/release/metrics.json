@@ -1,5 +1,5 @@
 {
-  "m1": {
+  "random_forest_31": {
     "oof": {
       "n": 6185,
       "correct": 3710,
@@ -15,7 +15,7 @@
       "brier": 0.22641246041849064
     }
   },
-  "m2": {
+  "logistic_regression_enhanced": {
     "oof": {
       "n": 6185,
       "correct": 3802,

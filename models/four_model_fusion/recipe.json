@@ -1,0 +1,18 @@
+{
+  "models": [
+    "lstm",
+    "mlp",
+    "logistic_regression_enhanced",
+    "random_forest_41"
+  ],
+  "weights": [
+    0.25,
+    0.25,
+    0.25,
+    0.25
+  ],
+  "method": "probability_mean",
+  "threshold": 0.6,
+  "filter_after_fusion": true,
+  "learned_weights": false
+}

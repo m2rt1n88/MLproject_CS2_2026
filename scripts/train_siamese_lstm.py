@@ -1,8 +1,8 @@
-"""M3 进阶模型（2/2）：孪生 LSTM，按双方各自最近 N 场历史打分，评估口径与 M1/M2/MLP 一致。
+"""神经网络与融合 进阶模型（2/2）：孪生 LSTM，按双方各自最近 N 场历史打分，评估口径与 随机森林（31 特征）/增强逻辑回归/MLP 一致。
 
 结构：一个共享 LSTM 把每队的历史序列编码成队伍向量 h；打分头 g 再读入该队当前
 赛前量（Elo、经验）和本场赛事等级，s = g(h1) − g(h2)，p = sigmoid(s)。
-混合版再加一个无偏置线性项 w·x（x = M2 的 41 列差值，交换两队时变号），
+混合版再加一个无偏置线性项 w·x（x = 增强逻辑回归 的 41 列差值，交换两队时变号），
 所以交换两队后 s 精确变号，p(swap) = 1 − p 由结构保证，无需镜像扩增。
 
 纪律：
@@ -17,10 +17,12 @@
     python -B -m scripts.train_siamese_lstm train
     python -B -m scripts.train_siamese_lstm verify
 
-输出：models/m3_lstm/lstm.pt（不进仓库）、reports/m3/lstm_{oof,val}.csv、
-      reports/m3/lstm_metrics.json、reports/m3/LSTM.md
+输出：models/lstm/selected_training.pt（不进仓库）、reports/neural_models/lstm_{oof,val}.csv、
+      reports/neural_models/lstm_metrics.json、reports/neural_models/LSTM.md
 """
 from __future__ import annotations
+
+from scripts.documentation import document_path, write_document
 
 import argparse
 import json
@@ -41,12 +43,12 @@ from scripts.match_splits_and_metrics import (ROOT, TEST_START, chronological_fo
     prediction_table, probability_metrics, validate_predictions)
 from scripts.sequence_features import (CONTEXT_FEATURES, STEP_FEATURES, TEAM_FEATURES,
     build_sequences, load_matches, positions)
-from scripts.train_m1_m2 import design, partition, weights
+from scripts.train_release_models import design, partition, weights
 
 DATA = ROOT / 'data/processed/clean_v2'
-MODEL = ROOT / 'models/m3_lstm/lstm.pt'
-REPORT = ROOT / 'reports/m3'
-NAME = 'm3_siamese_lstm'
+MODEL = ROOT / 'models/lstm/selected_training.pt'
+REPORT = ROOT / 'reports/neural_models'
+NAME = 'siamese_lstm'
 SEED = 2026
 SEEDS = (2026, 2027, 2028)
 # 学习率不是固定值：每个 (配置, 外层折) 在拟合侧内层早停集上比较 LRS，取 3 个种子
@@ -60,8 +62,8 @@ CANDIDATES = [
     dict(key='seq_n20_h16', label='仅序列，N=20，隐层 16', n_steps=20, hidden=16, hybrid=False, weighted=False),
     dict(key='seq_n20_h32', label='仅序列，N=20，隐层 32', n_steps=20, hidden=32, hybrid=False, weighted=False),
     dict(key='seq_n10_h16', label='仅序列，N=10，隐层 16', n_steps=10, hidden=16, hybrid=False, weighted=False),
-    dict(key='hyb_n20_h16', label='混合（+M2 线性项），N=20，隐层 16', n_steps=20, hidden=16, hybrid=True, weighted=False),
-    dict(key='hyb_n10_h16', label='混合（+M2 线性项），N=10，隐层 16', n_steps=10, hidden=16, hybrid=True, weighted=False),
+    dict(key='hyb_n20_h16', label='混合（+增强逻辑回归 线性项），N=20，隐层 16', n_steps=20, hidden=16, hybrid=True, weighted=False),
+    dict(key='hyb_n10_h16', label='混合（+增强逻辑回归 线性项），N=10，隐层 16', n_steps=10, hidden=16, hybrid=True, weighted=False),
     dict(key='hyb_n20_h16_w', label='混合，N=20，隐层 16，365 天半衰期加权', n_steps=20, hidden=16, hybrid=True, weighted=True),
 ]
 
@@ -198,7 +200,7 @@ def ensemble(models: list[Siamese], inputs: dict) -> np.ndarray:
 
 
 def x_scale(x: np.ndarray) -> np.ndarray:
-    """只除以均方根、不减均值，保持 x → −x 的反对称（同 M2 的 with_mean=False）。"""
+    """只除以均方根、不减均值，保持 x → −x 的反对称（同 增强逻辑回归 的 with_mean=False）。"""
     s = np.sqrt(np.mean(np.asarray(x, float) ** 2, axis=0))
     return np.where(s > 1e-8, s, 1.0)
 
@@ -312,7 +314,7 @@ def model_inputs(bundle: dict, data: dict, rows: pd.DataFrame) -> dict:
     if bundle['hybrid']:
         d = design(rows)
         if list(d) != bundle['columns']:
-            raise ValueError('M2 feature order has changed')
+            raise ValueError('增强逻辑回归 feature order has changed')
         x = d.to_numpy(float) / np.asarray(bundle['x_scale'])
     return gather(data, pos, x)
 
@@ -347,7 +349,7 @@ def summary(p: np.ndarray, y: np.ndarray) -> dict:
 
 def day_bootstrap(p: np.ndarray, ref: np.ndarray, y: np.ndarray, dates: pd.Series,
                   reps: int = 2000, seed: int = SEED) -> tuple[float, tuple[float, float]]:
-    """逐场 log loss 差（本模型 − M2）的配对 bootstrap：整天重采样，区间 2.5%/97.5% 分位。"""
+    """逐场 log loss 差（本模型 − 增强逻辑回归）的配对 bootstrap：整天重采样，区间 2.5%/97.5% 分位。"""
     def loss(q):
         q = np.clip(q, 1e-15, 1 - 1e-15)
         return -(y * np.log(q) + (1 - y) * np.log(1 - q))
@@ -424,7 +426,7 @@ def main(device_name: str | None = None):
     fitted = fit_side(cfg, data[cfg['n_steps']], train, xt, device,
                       epochs=best['final_epochs'], lr=best['final_lr'])
     bundle = bundle_for(cfg, fitted, columns, k)
-    bundle.update(dataset='v9-clean-v2', train_sha256=csv_checksum(DATA / 'm2/train.csv'),
+    bundle.update(dataset='v9-clean-v2', train_sha256=csv_checksum(DATA / 'logistic_regression_enhanced/train.csv'),
                   base=dict(BASE), lrs=list(LRS), seeds=list(SEEDS))
     save(bundle)
     val_pred = predict(load_bundle(), pre, val)
@@ -435,16 +437,16 @@ def main(device_name: str | None = None):
                'val': summary(val_pred, val.team1_won.to_numpy())}
     refs = {}
     for split, rows in (('oof', held), ('val', val)):
-        ref = pd.read_csv(ROOT / 'reports/release' / f'm2_{split}.csv')
+        ref = pd.read_csv(ROOT / 'reports/release' / f'logistic_regression_enhanced_{split}.csv')
         refs[split] = ref.set_index('match_id').loc[rows.match_id].p_team1.to_numpy()
-        metrics['m2_' + split] = summary(refs[split], rows.team1_won.to_numpy())
+        metrics['logistic_regression_enhanced_' + split] = summary(refs[split], rows.team1_won.to_numpy())
     REPORT.mkdir(parents=True, exist_ok=True)
     for split, rows, p in (('oof', held, oof_held), ('val', val, val_pred)):
         prediction_table(rows, p, NAME).to_csv(REPORT / f'lstm_{split}.csv', index=False)
         validate_predictions(pd.read_csv(REPORT / f'lstm_{split}.csv'), rows)
     for split, rows, p in (('oof', held, oof_held), ('val', val, val_pred)):
         d, ci = day_bootstrap(p, refs[split], rows.team1_won.to_numpy(), rows.date)
-        metrics[f'vs_m2_{split}'] = dict(d_logloss=d, lo=ci[0], hi=ci[1], resample='match_day', reps=2000, seed=SEED)
+        metrics[f'vs_logistic_regression_enhanced_{split}'] = dict(d_logloss=d, lo=ci[0], hi=ci[1], resample='match_day', reps=2000, seed=SEED)
     metrics['candidates'] = [dict(key=r['key'], label=r['label'], n_steps=r['n_steps'], hidden=r['hidden'],
                                   hybrid=r['hybrid'], weighted=r['weighted'], oof=r['oof'],
                                   fold_lr=r['fold_lr'], fold_epochs=r['fold_epochs'],
@@ -467,7 +469,7 @@ def verify():
     val = partition('val')
     metrics = json.loads((REPORT / 'lstm_metrics.json').read_text(encoding='utf8'))
     bundle = load_bundle()
-    if bundle['train_sha256'] != csv_checksum(DATA / 'm2/train.csv') or bundle['stage'] != NAME:
+    if bundle['train_sha256'] != csv_checksum(DATA / 'logistic_regression_enhanced/train.csv') or bundle['stage'] != NAME:
         raise ValueError('LSTM bundle is not trained on the current clean_v2 snapshot')
     if bundle['config']['key'] != metrics['selected']['key'] or bundle['lr'] != metrics['selected']['final_lr']:
         raise ValueError('Saved weights differ from the selected configuration')
@@ -486,18 +488,18 @@ def verify():
 
 
 def write_report(train, val, n_held, cand_rows, best, metrics):
-    v, o = metrics['vs_m2_val'], metrics['vs_m2_oof']
+    v, o = metrics['vs_logistic_regression_enhanced_val'], metrics['vs_logistic_regression_enhanced_oof']
     if v['lo'] > 0:
-        verdict = '区间整体在零以上：孪生 LSTM 比 M2 差，这个差异可以当真。'
+        verdict = '区间整体在零以上：孪生 LSTM 比 增强逻辑回归 差，这个差异可以当真。'
     elif v['hi'] < 0:
-        verdict = '区间整体在零以下：孪生 LSTM 比 M2 好。'
+        verdict = '区间整体在零以下：孪生 LSTM 比 增强逻辑回归 好。'
     else:
-        verdict = '区间跨零，不能说它比 M2 更好或更差。'
+        verdict = '区间跨零，不能说它比 增强逻辑回归 更好或更差。'
     mv, sel = metrics['val'], metrics['selected']
-    md = ['# M3（2/2）：孪生 LSTM 赛前胜负概率', '',
+    md = ['# 神经网络与融合（2/2）：孪生 LSTM 赛前胜负概率', '',
           '## 结论', '',
           f'- **开发验证集 {mv["acc"]:.2%} / log loss {mv["logloss"]:.4f}**，'
-          f'相对冻结 M2 的 Δ log loss = {v["d_logloss"]:+.4f}（LSTM − M2，正数表示更差），'
+          f'相对冻结 增强逻辑回归 的 Δ log loss = {v["d_logloss"]:+.4f}（LSTM − 增强逻辑回归，正数表示更差），'
           f'95% CI [{v["lo"]:+.5f}, {v["hi"]:+.5f}]  ',
           f'  {verdict}',
           f'- 选中配置：<u>{sel["label"]}</u>，正式模型 lr={sel["final_lr"]:g}、固定 {sel["final_epochs"]} 轮，'
@@ -511,7 +513,7 @@ def write_report(train, val, n_held, cand_rows, best, metrics):
           '- 每队另有当前赛前量：当前 Elo、历史场数的对数、是否有历史；本场赛事等级作为对称的比赛级输入',
           f'- Elo 在 `sequence_features.py` 内按天批量在线计算，K = {metrics["training"]["elo_k"]:g}'
           '（`reports/elo_validation.json` 选中值），不依赖各切分的特征 CSV',
-          '- 混合版另加 M2 的 41 列差值特征，经无偏置线性项进入分数', '',
+          '- 混合版另加 增强逻辑回归 的 41 列差值特征，经无偏置线性项进入分数', '',
           '### 防泄漏规则', '',
           '- **只用更早比赛日**：同一天的比赛先全部生成序列，当天结束后才把赛果、Elo、名单写入历史',
           '- **本场的比分、胜负从不进入本场输入**，只在它成为之后比赛的历史时才被读取',
@@ -543,9 +545,9 @@ def write_report(train, val, n_held, cand_rows, best, metrics):
                   f'{"是" if r["weighted"] else "否"} | {" / ".join(f"{v:g}" for v in r["fold_lr"])} | '
                   f'{r["oof"]["acc"]:.2%} | {r["oof"]["logloss"]:.4f} | '
                   f'{r["oof"]["ece"]:.4f} | {r["final_lr"]:g} | {r["final_epochs"]} |')
-    rows = [('M2（冻结）· OOF', 'm2_oof'), ('孪生 LSTM · OOF', 'oof'),
-            ('M2（冻结）· val', 'm2_val'), ('**孪生 LSTM · val**', 'val')]
-    md += ['', '## 与冻结 M2 的逐场对比', '',
+    rows = [('增强逻辑回归（冻结）· OOF', 'logistic_regression_enhanced_oof'), ('孪生 LSTM · OOF', 'oof'),
+            ('增强逻辑回归（冻结）· val', 'logistic_regression_enhanced_val'), ('**孪生 LSTM · val**', 'val')]
+    md += ['', '## 与冻结 增强逻辑回归 的逐场对比', '',
            '| 口径 | 场次 | 准确率 | log loss | Brier | ECE |', '|---|---:|---:|---:|---:|---:|']
     for label, key in rows:
         r = metrics[key]
@@ -555,20 +557,20 @@ def write_report(train, val, n_held, cand_rows, best, metrics):
            f'- OOF：Δ log loss = {o["d_logloss"]:+.4f}，95% CI [{o["lo"]:+.5f}, {o["hi"]:+.5f}]'
            '（OOF 也用来选候选，只作参考）', '',
            '## 怎么读这个结果', '',
-           '- 仅序列版只看赛果序列和自算 Elo，信息量明显少于 M2 的 41 列（阵容、选手数据、地图池、图论实力）；'
-           '它和 M2 的差距说明「从赛果序列里自动学」能补回多少',
-           '- 混合版等于「M2 线性项 + 序列修正」，它是否胜过 M2 才是序列模型有没有增量的直接检验',
-           '- 概率未做额外校准，报告同时给出 log loss 与 ECE；融合/校准留给 M3 stacking 与 M4，'
+           '- 仅序列版只看赛果序列和自算 Elo，信息量明显少于 增强逻辑回归 的 41 列（阵容、选手数据、地图池、图论实力）；'
+           '它和 增强逻辑回归 的差距说明「从赛果序列里自动学」能补回多少',
+           '- 混合版等于「增强逻辑回归 线性项 + 序列修正」，它是否胜过 增强逻辑回归 才是序列模型有没有增量的直接检验',
+           '- 概率未做额外校准，报告同时给出 log loss 与 ECE；融合/校准留给 神经网络与融合 stacking 与 概率校准评估，'
            '且只能在更早时间折上学习',
-           '- 权重 `models/m3_lstm/lstm.pt` 按 `.gitignore` 约定不进仓库，可由下方命令重建', '',
+           '- 权重 `models/lstm/selected_training.pt` 按 `.gitignore` 约定不进仓库，可由下方命令重建', '',
            '## 复现', '', '```bat',
-           '.venv\\m3\\Scripts\\python.exe -B -m scripts.train_siamese_lstm train',
-           '.venv\\m3\\Scripts\\python.exe -B -m scripts.train_siamese_lstm verify', '```', '',
+           '.venv\\neural_models\\Scripts\\python.exe -B -m scripts.train_siamese_lstm train',
+           '.venv\\neural_models\\Scripts\\python.exe -B -m scripts.train_siamese_lstm verify', '```', '',
            f'- 训练设备 {metrics["training"]["device"]}，耗时约 {metrics["training"]["seconds"] / 60:.0f} 分钟；'
            f'torch {metrics["training"]["torch"]}',
            '- 固定种子、确定性算法；预测统一在 CPU 上用保存的权重重算，`verify` 要求与 CSV 相差不超过 1e-6',
            '- 给新比赛打分：`predict(bundle, matches_all, rows)`，`matches_all` 要包含 rows 之前的全部比赛', '']
-    (REPORT / 'LSTM.md').write_text('\n'.join(md) + '\n', encoding='utf8')
+    write_document(REPORT / 'LSTM.md', '\n'.join(md) + '\n')
 
 
 if __name__ == '__main__':

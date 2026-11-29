@@ -289,7 +289,7 @@ def main(tables_only=False):
     verify_snapshot()
     # Guard the complete published release, including files outside its manifest.
     protected = [ROOT/'data/v9_manifest.json', ROOT/'data/processed/clean_v2/manifest.json']
-    for folder in ('data/raw', 'data/processed/clean_v2', 'models/m1', 'models/m2', 'reports/release'):
+    for folder in ('data/raw', 'data/processed/clean_v2', 'models/random_forest_31', 'models/logistic_regression_enhanced', 'reports/release'):
         protected.extend(p for p in (ROOT/folder).rglob('*') if p.is_file())
     before = {p: csv_checksum(p) for p in protected}
     raw = pd.read_csv(ROOT/'data/raw/cs2_all_tiers_games.csv', low_memory=False)
@@ -313,7 +313,7 @@ def main(tables_only=False):
             strength = build(history, history_maps)
         features = p0.merge(p1, on='match_id', validate='one_to_one').merge(strength, on='match_id', validate='one_to_one')
         for split in ('train', 'val'):
-            tables['m2/' + split] = features[features.split.eq(split)]
+            tables['logistic_regression_enhanced/' + split] = features[features.split.eq(split)]
     paths = {}
     for name, table in tables.items():
         path = out/(name + '.csv'); path.parent.mkdir(parents=True, exist_ok=True)
@@ -340,11 +340,11 @@ def main(tables_only=False):
                'feature_policy': 'train/val only; earlier-day history; no model fitting or test evaluation',
                'files': paths}
     if not tables_only:
-        from scripts.train_m1_m2 import design
+        from scripts.train_release_models import design
         changes = {}
         for split in ('train', 'val'):
-            current = tables['m2/' + split].set_index('match_id', drop=False)
-            baseline = pd.read_csv(ROOT/f'data/processed/clean_v2/m2/{split}.csv').set_index('match_id', drop=False)
+            current = tables['logistic_regression_enhanced/' + split].set_index('match_id', drop=False)
+            baseline = pd.read_csv(ROOT/f'data/processed/clean_v2/logistic_regression_enhanced/{split}.csv').set_index('match_id', drop=False)
             overlap = current.index.intersection(baseline.index)
             delta = ~np.isclose(design(current.loc[overlap]).to_numpy(),
                                 design(baseline.loc[overlap]).to_numpy(), rtol=1e-10, atol=1e-12)
@@ -395,10 +395,10 @@ def verify():
             or joined.deaths.gt(joined.score1 + joined.score2).any()):
         raise ValueError('Invalid candidate player statistics')
     for split in ('train', 'val'):
-        if f'm2/{split}.csv' not in manifest['files']:
+        if f'logistic_regression_enhanced/{split}.csv' not in manifest['files']:
             continue
-        from scripts.train_m1_m2 import design
-        rows = pd.read_csv(out/f'm2/{split}.csv')
+        from scripts.train_release_models import design
+        rows = pd.read_csv(out/f'logistic_regression_enhanced/{split}.csv')
         expected = set(matches.loc[matches.split.eq(split), 'match_id'])
         if (rows.match_id.duplicated().any() or set(rows.match_id) != expected
                 or not rows.split.eq(split).all() or rows.is_swapped.any()

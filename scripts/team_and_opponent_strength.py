@@ -1,4 +1,4 @@
-"""估计队伍、阵容与对手实力，输出 M2 使用的双方差值。"""
+"""估计队伍、阵容与对手实力，输出 增强逻辑回归 使用的双方差值。"""
 from collections import defaultdict, deque
 from datetime import timedelta
 

@@ -1,0 +1,159 @@
+"""Refit the locked LSTM recipe and evaluate the existing 60% policy separately."""
+from scripts.documentation import document_path, write_document
+
+import argparse
+import json
+import platform
+import subprocess
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+from threadpoolctl import threadpool_limits
+
+from scripts import train_siamese_lstm as lstm
+from scripts.confidence import decisions, summarize, accuracy_interval
+from scripts.match_splits_and_metrics import ROOT, csv_checksum, validate_predictions
+from scripts.score_neural_models_test import test_rows, check_logistic_regression_enhanced, flip_day
+from scripts.sequence_features import build_sequences, load_matches
+from scripts.stack_models import apply_recipe
+from scripts.train_release_models import design, partition, verify
+
+
+def verify_history_isolation(bundle, history, rows, full_predictions):
+    """Compare exact inputs and equal-sized batches, allowing only batch rounding."""
+    full = build_sequences(history, bundle['n_steps'], bundle['elo_k'])
+    days = np.sort(rows.date.dt.normalize().unique())
+    result = []
+    for index in np.linspace(0, len(days)-1, 6).round().astype(int):
+        day = pd.Timestamp(days[index])
+        mask = rows.date.dt.normalize().eq(day).to_numpy()
+        subset = rows.loc[mask]
+        altered = build_sequences(flip_day(history, day), bundle['n_steps'], bundle['elo_k'])
+        a, b = lstm.model_inputs(bundle, full, subset), lstm.model_inputs(bundle, altered, subset)
+        for key in a:
+            np.testing.assert_array_equal(a[key], b[key], err_msg=f'{day}: {key} changed')
+        p = lstm.predict_with(bundle, full, subset)
+        q = lstm.predict_with(bundle, altered, subset)
+        np.testing.assert_array_equal(p, q)
+        gap = float(np.max(np.abs(p-full_predictions[mask])))
+        np.testing.assert_allclose(p, full_predictions[mask], atol=1e-6, rtol=0)
+        result.append(dict(day=str(day.date()), n=int(mask.sum()), inputs_identical=True,
+                           same_batch_prediction_difference=0., full_batch_rounding_difference=gap))
+        print(f'History isolation {day.date()}: exact inputs and predictions match; batch rounding {gap:.3g}', flush=True)
+    return result
+
+
+def main(out, model_out=None):
+    out = Path(out)
+    model_out = Path(model_out) if model_out is not None else ROOT/'models/lstm/runs'/out.name/'model.pt'
+    if out.exists() and any(out.iterdir()):
+        raise FileExistsError(f'Output directory is not empty: {out}')
+    if model_out.exists():
+        raise FileExistsError(f'Model already exists: {model_out}')
+    out.mkdir(parents=True, exist_ok=True)
+    model_out.parent.mkdir(parents=True, exist_ok=True)
+    started = time.time()
+    protected = [p for folder in ('data', 'reports/release', 'reports/neural_models', 'models/random_forest_31', 'models/logistic_regression_enhanced')
+                 for p in (ROOT / folder).rglob('*') if p.is_file()]
+    before = {str(p.relative_to(ROOT)): csv_checksum(p) for p in protected}
+    historical = json.loads((lstm.REPORT / 'lstm_metrics.json').read_text(encoding='utf8'))
+    selected = historical['selected']
+    cfg = next(c for c in lstm.CANDIDATES if c['key'] == selected['key'])
+    assert all(cfg[k] == selected[k] for k in cfg)
+    assert historical['training']['base'] == lstm.BASE
+    recipe = json.loads((lstm.REPORT / 'test_manifest.json').read_text(encoding='utf8'))['recipe']
+    assert recipe == dict(name='logistic_regression_enhanced+lstm/mean', kind='mean', models=['logistic_regression_enhanced', 'lstm'], weights=[.5, .5])
+    device = lstm.setup('cpu')
+    verify()
+    train, val = partition('train'), partition('val')
+    pre = lstm.history_source()
+    data = build_sequences(pre, cfg['n_steps'], historical['training']['elo_k'])
+    x = design(train)
+    print(f'Locked fit: {len(train)} rows, {selected["final_epochs"]} epochs, '
+          f'lr={selected["final_lr"]}, seeds={selected["seeds"]}', flush=True)
+    fits = []
+    for seed in selected['seeds']:
+        fit = lstm.fit_side(cfg, data, train, x.to_numpy(float), device,
+                            seeds=(seed,), epochs=selected['final_epochs'], lr=selected['final_lr'])
+        fits.append(fit)
+        print(f'Seed {seed} fitted ({time.time()-started:.1f}s)', flush=True)
+    fitted = dict(fits[0], states=[f['states'][0] for f in fits], epochs=[f['epochs'][0] for f in fits])
+    bundle = lstm.bundle_for(cfg, fitted, list(x), data['elo_k'])
+    bundle.update(dataset='v9-clean-v2', train_sha256=csv_checksum(lstm.DATA/'logistic_regression_enhanced/train.csv'),
+                  base=dict(lstm.BASE), lrs=list(lstm.LRS), seeds=selected['seeds'])
+    torch.save(bundle, model_out)
+    loaded = torch.load(model_out, map_location='cpu', weights_only=True)
+    vp = lstm.predict_with(loaded, data, val)
+    np.testing.assert_array_equal(vp, lstm.predict_with(bundle, data, val))
+    print('Weights reloaded; rebuilding test features...', flush=True)
+    test = test_rows()
+    logistic_regression_enhanced_test, rebuild_gap = check_logistic_regression_enhanced(test)
+    history = load_matches()
+    tp = lstm.predict(loaded, history, test)
+    checks = verify_history_isolation(loaded, history, test, tp)
+    summaries, exports, comparison = [], [], {}
+    for split, rows, lp in [('val', val, vp), ('test', test, tp)]:
+        logistic_regression_enhanced = validate_predictions(pd.read_csv(ROOT/f'reports/release/logistic_regression_enhanced_{split}.csv'), rows).p_team1.to_numpy()
+        if split == 'test':
+            np.testing.assert_array_equal(logistic_regression_enhanced, logistic_regression_enhanced_test)
+        old = validate_predictions(pd.read_csv(lstm.REPORT/f'lstm_{split}.csv'), rows).p_team1.to_numpy()
+        comparison[split] = dict(max_abs_probability_change=float(np.max(np.abs(lp-old))),
+                                mean_abs_probability_change=float(np.mean(np.abs(lp-old))),
+                                winner_changes=int(np.sum((lp>.5)!=(old>.5))),
+                                gate_changes=int(np.sum(decisions(lp).accepted!=decisions(old).accepted)))
+        fusion = apply_recipe(recipe, {'logistic_regression_enhanced': logistic_regression_enhanced, 'lstm': lp})
+        for name, p in [('logistic_regression_enhanced', logistic_regression_enhanced), ('lstm', lp), ('logistic_regression_enhanced_lstm_mean', fusion)]:
+            stats = summarize(p, rows.team1_won.to_numpy())
+            lo, hi = accuracy_interval(p, rows.team1_won.to_numpy(), rows.date)
+            summaries.append(dict(model=name, split=split, total=len(rows),
+                full_accuracy=stats['full']['accuracy'], full_logloss=stats['full']['logloss'],
+                kept=stats['selected']['n'], correct=stats['selected']['correct'], coverage=stats['coverage'],
+                selected_accuracy=stats['selected']['accuracy'], selected_logloss=stats['selected']['logloss'],
+                accuracy_ci_low=lo, accuracy_ci_high=hi))
+            d = decisions(p)
+            d.insert(0, 'match_id', rows.match_id.to_numpy())
+            d['y_true'] = rows.team1_won.to_numpy()
+            d['model'], d['split'] = name, split
+            assert d.loc[~d.accepted, 'predicted_team'].isna().all()
+            exports.append(d)
+    assert all(csv_checksum(ROOT/rel)==h for rel,h in before.items())
+    summary = pd.DataFrame(summaries)
+    summary.to_csv(out/'summary.csv', index=False)
+    pd.concat(exports, ignore_index=True).to_csv(out/'predictions.csv', index=False)
+    manifest = dict(selected=selected, threshold=.60, fusion=recipe,
+        python=platform.python_version(), torch=str(torch.__version__), device=str(device),
+        historical_training=historical['training'], comparison_to_historical=comparison,
+        logistic_regression_enhanced_rebuild_max_abs_diff=rebuild_gap, leak_checks=checks, protected_inputs=before,
+        model_path=str(model_out.resolve().relative_to(ROOT)) if model_out.resolve().is_relative_to(ROOT) else str(model_out.resolve()),
+        model_sha256=csv_checksum(model_out), seconds=time.time()-started,
+        git_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
+        source_hashes={f'scripts/{name}.py':csv_checksum(ROOT/f'scripts/{name}.py') for name in
+            ('evaluate_lstm_confidence','train_siamese_lstm','sequence_features','confidence','score_neural_models_test')})
+    (out/'run.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
+    lines=['# LSTM 固定配置重训与 60% 置信度评估', '',
+        '按历史选定配置重训：最近 10 场、隐层 16、增强逻辑回归 线性项、学习率 0.002、14 轮、三个种子。完整训练集 7,260 场，不删除低置信度训练样本，不重新选参。', '',
+        '本次使用本机 CPU / PyTorch '+str(torch.__version__)+'；历史训练环境不同，概率差异见 run.json。融合沿用历史锁定的 增强逻辑回归/LSTM 各 50%。', '',
+        '60% 门槛在预测后应用，低于门槛保留概率、获胜队伍留空。Dashboard 例外保持原样。', '',
+        '测试集此前已查看，本次属于既有测试集上的复现与探索性评估。筛选后损失和准确率只适用于保留场次，不代表全场性能改变。', '']
+    for split,label in [('test','测试集'),('val','验证集')]:
+        lines += ['## '+label,'','| 模型 | 全场准确率 | 全场 log loss | 保留场次 | 覆盖率 | 筛选准确率 | 筛选 log loss |','|---|---:|---:|---:|---:|---:|---:|']
+        for r in summary[summary.split.eq(split)].itertuples():
+            lines.append(f'| {r.model} | {r.full_accuracy:.2%} | {r.full_logloss:.5f} | {r.kept}/{r.total} | {r.coverage:.2%} | {r.selected_accuracy:.2%} | {r.selected_logloss:.5f} |')
+        lines.append('')
+    lines += ['[逐场输出](predictions.csv) · [汇总](summary.csv) · [运行与核验记录](run.json)', '',
+        '复现：在具备 PyTorch 的项目环境运行 `python -B -m scripts.evaluate_lstm_confidence --out 新的输出目录`。原历史报告和权重不覆盖。', '']
+    write_document(out/'README.md', '\n'.join(lines))
+    print(summary.to_string(index=False),flush=True)
+    print(f'Completed: {out} ({time.time()-started:.1f}s)',flush=True)
+
+
+if __name__ == '__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out', type=Path, default=ROOT/'reports/lstm_confidence')
+    parser.add_argument('--model-out', type=Path, help='New weights path; defaults to models/lstm/runs/<output-directory>/model.pt')
+    args=parser.parse_args()
+    with threadpool_limits(limits=1):
+        main(args.out, args.model_out)

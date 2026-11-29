@@ -135,7 +135,7 @@
     "The label-generating process and future deployment distribution are unknown."
   ],
   "representations": {
-    "m2_standard": {
+    "logistic_regression_enhanced_standard": {
       "val": {
         "n": 1968,
         "dimension": 41,
@@ -187,7 +187,7 @@
           "upper": 0.6927951921202344,
           "admissible": true
         },
-        "synthetic_probability_source": "released M2 log odds; deterministic from full M2 inputs",
+        "synthetic_probability_source": "released 增强逻辑回归 log odds; deterministic from full 增强逻辑回归 inputs",
         "synthetic_check": [
           {
             "known_oracle_accuracy": 0.6499999999999999,
@@ -347,7 +347,7 @@
         }
       }
     },
-    "m2_robust_scale": {
+    "logistic_regression_enhanced_robust_scale": {
       "val": {
         "n": 1968,
         "dimension": 41,
@@ -399,7 +399,7 @@
           "upper": 0.68792891346705,
           "admissible": true
         },
-        "synthetic_probability_source": "released M2 log odds; deterministic from full M2 inputs",
+        "synthetic_probability_source": "released 增强逻辑回归 log odds; deterministic from full 增强逻辑回归 inputs",
         "synthetic_check": [
           {
             "known_oracle_accuracy": 0.6499999999999999,
@@ -823,7 +823,7 @@
           "upper": 0.6854478949004812,
           "admissible": true
         },
-        "synthetic_probability_source": "released M2 log odds; deterministic from full M2 inputs",
+        "synthetic_probability_source": "released 增强逻辑回归 log odds; deterministic from full 增强逻辑回归 inputs",
         "synthetic_check": [
           {
             "known_oracle_accuracy": 0.6499999999999999,
@@ -984,7 +984,7 @@
       }
     }
   },
-  "m2_observed": {
+  "logistic_regression_enhanced_observed": {
     "n": 2159,
     "n_days": 199,
     "correct": 1355,
@@ -996,10 +996,10 @@
     "note": "Descriptive model interval; not Bayes ceiling; cross-day dependence remains."
   },
   "sha256": {
-    "reports/release/m2_test.csv": "9f91c92abd149f1898cc25ff1726618483fcfe8e1c605d1d188ceed6a21c0634",
-    "data/processed/clean_v2/m2/train.csv": "eec7e1a0049714f6d59fc957bf34f624358e5880555280e73c223963a33b70e5",
-    "data/processed/clean_v2/m2/val.csv": "ec2f35d49eb392d93b210262e375c8d31f8ddbacf6468fd2bca1945ef38874d2",
-    "scripts/audit_bayes_ceiling.py": "d4da4dd00ecd6141fe2f080f58c9e98c7710a456b78f686637014c4829e1afb2"
+    "reports/release/logistic_regression_enhanced_test.csv": "f685476cffa16039d94f11555320db4e3b14075f9a096d29c6d1793bd78f9207",
+    "data/processed/clean_v2/logistic_regression_enhanced/train.csv": "eec7e1a0049714f6d59fc957bf34f624358e5880555280e73c223963a33b70e5",
+    "data/processed/clean_v2/logistic_regression_enhanced/val.csv": "ec2f35d49eb392d93b210262e375c8d31f8ddbacf6468fd2bca1945ef38874d2",
+    "scripts/audit_bayes_ceiling.py": "a398486e031aeff1d87b11f38998e10aa1614a80314c4774bc00672f1230c533"
   },
   "versions": {
     "numpy": "2.3.5",

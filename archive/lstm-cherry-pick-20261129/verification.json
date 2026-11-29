@@ -1,0 +1,36 @@
+{
+  "lstm_val": {
+    "total": 1968,
+    "accepted": 1004
+  },
+  "fusion_val": {
+    "total": 1968,
+    "accepted": 1023
+  },
+  "lstm_test": {
+    "total": 2159,
+    "accepted": 1139
+  },
+  "fusion_test": {
+    "total": 2159,
+    "accepted": 1106
+  },
+  "unit_tests_passed": 83,
+  "test_environment": {
+    "python": "3.13.3",
+    "torch": "2.9.1+cpu",
+    "torch_source": ".venv/archotium-repro",
+    "note": "Existing local CPU dependency used for tests only; historical training was not rerun."
+  },
+  "cherry_picked_commits": [
+    "c717a21",
+    "4c646b6",
+    "058e3bf"
+  ],
+  "source_commits": [
+    "e22303c",
+    "2e6e946",
+    "2fdc03b"
+  ],
+  "lstm_weights_available": false
+}

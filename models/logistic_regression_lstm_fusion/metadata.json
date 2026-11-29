@@ -1,0 +1,12 @@
+{
+  "model": "logistic_regression_lstm_fusion",
+  "label": "增强逻辑回归 + 孪生 LSTM（各 50%）",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/four_model_fusion/summary.csv",
+  "metrics_source_model": "logistic_regression_enhanced_lstm_mean",
+  "metrics_source_sha256": "45de13a0f667f792610d4883e7144c65e511dd2acf2aa3641567be68371d37ad",
+  "predictions_source": "reports/four_model_fusion/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "recipe": "models/logistic_regression_lstm_fusion/recipe.json"
+}

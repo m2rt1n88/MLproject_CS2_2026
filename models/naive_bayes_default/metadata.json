@@ -1,0 +1,13 @@
+{
+  "model": "naive_bayes_default",
+  "label": "朴素贝叶斯（默认参数）",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/confidence/summary.csv",
+  "metrics_source_model": "naive_bayes_default",
+  "metrics_source_sha256": "5f07d5abe8880be8508260be6197fa4dc59f5e9316bec77379f524ef40892281",
+  "predictions_source": "reports/confidence/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "weights": "models/naive_bayes_default/model.joblib",
+  "weights_sha256": "a67d18927747a38dea9982e2993448372621a92fd48761ff49c28938c9793333"
+}

@@ -118,8 +118,8 @@
     "audit_log.csv": "14e222eb0db530ab94c34c6c3a987ab45d505bb5f0a6369edd6779d3f111d408",
     "quarantined_rows.csv": "7836ae5f669855ee5010429319c2e9163171a1e6ddb67beeee95e535d5ac9bfe",
     "team_identity_audit.csv": "e8c502c36530909e71368d51b9bbe9a6082dfe729aa173fd3a6f3d636fbb7f1c",
-    "m2/train.csv": "44b9fee93edb1563da95a6de7d4097d42d978dbe2528085718cf9cc8e3fb90d7",
-    "m2/val.csv": "8d7d36e96be99a28ebe2a28215143a536c09303567506508e20e4676985e6489"
+    "logistic_regression_enhanced/train.csv": "44b9fee93edb1563da95a6de7d4097d42d978dbe2528085718cf9cc8e3fb90d7",
+    "logistic_regression_enhanced/val.csv": "8d7d36e96be99a28ebe2a28215143a536c09303567506508e20e4676985e6489"
   },
   "feature_changes_vs_v2": {
     "train": {

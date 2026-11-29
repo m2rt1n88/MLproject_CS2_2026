@@ -1,20 +1,22 @@
 """覆盖度–准确率曲线 / 校准 / 分层报告（临时查看工具）。
 
-注意：正式口径以 reports/M4.md 为准（含 bootstrap 置信区间与显著性判断）。
-本脚本保留为「对任意预测文件快速看一眼」的工具，不要和 M4 同时引用同一张表。
+注意：正式口径以 reports/CALIBRATION.md 为准（含 bootstrap 置信区间与显著性判断）。
+本脚本保留为「对任意预测文件快速看一眼」的工具，不要和 概率校准评估 同时引用同一张表。
 
 用法（在项目根目录）：
     python -B -m scripts.selective_report
-    python -B -m scripts.selective_report --pred reports/release/m2_test.csv \
-        --feat data/processed/clean_v2/m2/test.csv --out reports/release/m2_test_selective.md
+    python -B -m scripts.selective_report --pred reports/release/logistic_regression_enhanced_test.csv \
+        --feat data/processed/clean_v2/logistic_regression_enhanced/test.csv --out reports/release/logistic_regression_enhanced_test_selective.md
 
 输入：
-    --pred  每行一场：match_id, y_true, p_team1, model（M1/M2 已有这种文件）
-    --feat  clean_v2 的 m2/{val,test}.csv，只用来取 tier / date / bo_missing
+    --pred  每行一场：match_id, y_true, p_team1, model（随机森林（31 特征）/增强逻辑回归 已有这种文件）
+    --feat  clean_v2 的 logistic_regression_enhanced/{val,test}.csv，只用来取 tier / date / bo_missing
 
 不写任何文件除非给了 --out。所有统计都是逐场二分类。
 """
 from __future__ import annotations
+
+from scripts.documentation import document_path, write_document
 
 import argparse
 from pathlib import Path
@@ -112,8 +114,8 @@ def target_arithmetic(p: np.ndarray, y: np.ndarray, tier: pd.Series) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--pred", default=str(ROOT / "reports/release/m2_val.csv"))
-    ap.add_argument("--feat", default=str(ROOT / "data/processed/clean_v2/m2/val.csv"))
+    ap.add_argument("--pred", default=str(ROOT / "reports/release/logistic_regression_enhanced_val.csv"))
+    ap.add_argument("--feat", default=str(ROOT / "data/processed/clean_v2/logistic_regression_enhanced/val.csv"))
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
@@ -163,8 +165,8 @@ def main() -> None:
     print(text)
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.out).write_text(text + "\n", encoding="utf8")
-        print(f"\n[written] {a.out}", flush=True)
+        write_document(Path(a.out), text + "\n")
+        print(f"\n[written] {document_path(a.out)}", flush=True)
 
 
 if __name__ == "__main__":

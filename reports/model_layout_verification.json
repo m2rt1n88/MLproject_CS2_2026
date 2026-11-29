@@ -1,0 +1,28 @@
+{
+  "checked_csv": 76,
+  "unchanged_dataset_csv": 28,
+  "unchanged_lstm_tensors": 27,
+  "unchanged_dashboard_pairs": 496,
+  "unchanged_validation_probabilities": 35424,
+  "parameter_refit": false,
+  "checksum_records_rebound": [
+    "reports/ceiling_audit/metrics.json",
+    "reports/confidence/run.json",
+    "reports/confidence_primary/run.json",
+    "reports/four_model_fusion/run.json",
+    "reports/lstm_confidence/run.json",
+    "reports/model_experiments/stacking/validation.json",
+    "reports/model_experiments/stacking_broad/validation.json",
+    "reports/neural_models/stacking_metrics.json",
+    "reports/neural_models/stacking_selection.json",
+    "reports/neural_models/test_manifest.json",
+    "reports/primary_models/provenance.json"
+  ],
+  "note": "Naming and directory migration only. Original artifacts and checksum substitutions are preserved in the local migration backup.",
+  "unit_tests_passed": 93,
+  "lstm_validation_max_probability_difference": 1.1102230246251565e-16,
+  "lstm_test_max_probability_difference": 1.1102230246251565e-16,
+  "fusion_metrics_reproduced": true,
+  "cli_all_variants_rows": 35424,
+  "handbook_pages_reviewed": 17
+}

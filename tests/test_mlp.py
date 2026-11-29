@@ -8,7 +8,7 @@ import pandas as pd
 from scripts.basic_team_features import DIFFERENCES
 from scripts.roster_and_map_features import DIFF
 from scripts.team_and_opponent_strength import EXTRA
-from scripts.train_m1_m2 import design
+from scripts.train_release_models import design
 from scripts.train_mlp import CANDIDATES, NAME, fit, predict, proba
 
 SMALL = dict(key='test', label='测试用', hidden_layer_sizes=(8,), alpha=0.1, weighted=True)
@@ -55,7 +55,7 @@ class MLPTests(unittest.TestCase):
         self.bundle = fit(self.x, self.y, self.w, self.columns, SMALL)
 
     def test_bundle_contract(self):
-        self.assertEqual(self.bundle["stage"], "m3_mlp")
+        self.assertEqual(self.bundle["stage"], "mlp")
         self.assertEqual(self.bundle["columns"], self.columns)
         self.assertTrue(self.bundle["train_sha256"])
 

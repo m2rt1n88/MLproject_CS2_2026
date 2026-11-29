@@ -1,0 +1,112 @@
+==================================================================
+
+假想对局：Team Falcons  vs  TYLOO
+
+==================================================================
+
+  Team Falcons              218 场  胜率 55.0%  2023-10-05 → 2026-10-18
+
+  TYLOO                     131 场  胜率 46.6%  2023-10-28 → 2026-10-31
+
+
+
+  历史交手：4 次（Team Falcons 胜 4 次）
+
+
+
+  当前状态（截至 2026-10-30）：
+
+    Team Falcons           Elo  1650.5   历史  218 场   阵容重合 5.00   ADR 71.3
+
+    TYLOO                  Elo  1483.3   历史  130 场   阵容重合 5.00   ADR 65.8
+
+
+
+==================================================================
+
+  输出判断的置信度门槛：60%
+
+  随机森林（31 特征）：Team Falcons 72.82% / TYLOO 27.18%
+
+    → 预测 Team Falcons 获胜（置信度 72.82%）
+
+  增强逻辑回归：Team Falcons 83.55% / TYLOO 16.45%
+
+    → 预测 Team Falcons 获胜（置信度 83.55%）
+
+  基础逻辑回归：Team Falcons 82.76% / TYLOO 17.24%
+
+    → 预测 Team Falcons 获胜（置信度 82.76%）
+
+  线性 SVM：Team Falcons 73.42% / TYLOO 26.58%
+
+    → 预测 Team Falcons 获胜（置信度 73.42%）
+
+  AdaBoost：Team Falcons 78.64% / TYLOO 21.36%
+
+    → 预测 Team Falcons 获胜（置信度 78.64%）
+
+  LightGBM（基础特征）：Team Falcons 70.46% / TYLOO 29.54%
+
+    → 预测 Team Falcons 获胜（置信度 70.46%）
+
+  LightGBM（阵容地图特征）：Team Falcons 69.28% / TYLOO 30.72%
+
+    → 预测 Team Falcons 获胜（置信度 69.28%）
+
+  LightGBM（增强特征）：Team Falcons 80.75% / TYLOO 19.25%
+
+    → 预测 Team Falcons 获胜（置信度 80.75%）
+
+  Bradley–Terry（队伍）：Team Falcons 53.49% / TYLOO 46.51%
+
+    → 把握不足，暂不预测（置信度 53.49%）
+
+  Bradley–Terry（含赛前特征）：Team Falcons 80.10% / TYLOO 19.90%
+
+    → 预测 Team Falcons 获胜（置信度 80.10%）
+
+  MLP：Team Falcons 76.45% / TYLOO 23.55%
+
+    → 预测 Team Falcons 获胜（置信度 76.45%）
+
+  朴素贝叶斯（OOF 选参）：Team Falcons 78.83% / TYLOO 21.17%
+
+    → 预测 Team Falcons 获胜（置信度 78.83%）
+
+  朴素贝叶斯（默认参数）：Team Falcons 100.00% / TYLOO 0.00%
+
+    → 预测 Team Falcons 获胜（置信度 100.00%）
+
+  决策树：Team Falcons 76.44% / TYLOO 23.56%
+
+    → 预测 Team Falcons 获胜（置信度 76.44%）
+
+  随机森林（41 特征）：Team Falcons 88.66% / TYLOO 11.34%
+
+    → 预测 Team Falcons 获胜（置信度 88.66%）
+
+  KNN：Team Falcons 78.52% / TYLOO 21.48%
+
+    → 预测 Team Falcons 获胜（置信度 78.52%）
+
+  滚动 Elo 基准：Team Falcons 72.36% / TYLOO 27.64%
+
+    → 预测 Team Falcons 获胜（置信度 72.36%）
+
+  固定 Elo 基准（K=32）：Team Falcons 70.82% / TYLOO 29.18%
+
+    → 预测 Team Falcons 获胜（置信度 70.82%）
+
+==================================================================
+
+
+
+注意：这是一场**从未发生**的比赛，但特征不是编的。
+
+      · 两队状态取自各自最后一场之前（截至 2026-10-30），是真实的
+
+      · 交手记录、地图池、阵容稳定性也都来自真实历史
+
+      · 只有「赛制=BO3」「赛区=Tier 1」这两项是假设
+

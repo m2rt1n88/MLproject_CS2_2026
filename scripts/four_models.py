@@ -3,10 +3,10 @@
 目的：回答一个准确率答不了的问题——**同一份数据、同一批 41 列特征，
 这些模型的准确率几乎一样，但概率质量差多少？**
 
-纪律（与 M1/M2 完全一致）：
-  * 只读冻结的 clean_v2/m2/{train,val}.csv；
+纪律（与 随机森林（31 特征）/增强逻辑回归 完全一致）：
+  * 只读冻结的 clean_v2/logistic_regression_enhanced/{train,val}.csv；
   * 同一个 design()（41 列）、同一条时间切分、同一套镜像扩增、同样的 365 天样本权重；
-  * 逻辑回归分支必须逐场复现发布的 m2_val.csv（误差 < 1e-6），否则整套对照作废；
+  * 逻辑回归分支必须逐场复现发布的 logistic_regression_enhanced_val.csv（误差 < 1e-6），否则整套对照作废；
   * 只在 OOF 与 val 上评估，**不碰测试集**。
 
 已知的不完全可比之处（报告里必须写明）：
@@ -22,6 +22,8 @@
 """
 from __future__ import annotations
 
+from scripts.documentation import document_path, write_document
+
 from pathlib import Path
 
 import numpy as np
@@ -35,7 +37,7 @@ from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 from scripts.match_splits_and_metrics import ROOT, chronological_folds
-from scripts.train_m1_m2 import design, partition, weights
+from scripts.train_release_models import design, partition, weights
 
 OUT = ROOT / "reports/four_models"
 FIG = ROOT / "reports/figures"
@@ -161,11 +163,11 @@ def main():
               f"ECE={r['val_ece']:.4f} | oof acc={r['oof_acc']:.4f} ll={r['oof_logloss']:.4f}",
               flush=True)
 
-    ref = pd.read_csv(RELEASE / "m2_val.csv").set_index("match_id").loc[VAL.match_id].p_team1.to_numpy()
+    ref = pd.read_csv(RELEASE / "logistic_regression_enhanced_val.csv").set_index("match_id").loc[VAL.match_id].p_team1.to_numpy()
     diff = float(np.max(np.abs(preds["逻辑回归"]["val"] - ref)))
-    print(f"\n逻辑回归 vs 发布版 M2 的最大概率差：{diff:.3e}")
+    print(f"\n逻辑回归 vs 发布版 增强逻辑回归 的最大概率差：{diff:.3e}")
     if diff > 1e-6:
-        raise SystemExit("逻辑回归分支没有复现发布的 M2，对照不可比，停止")
+        raise SystemExit("逻辑回归分支没有复现发布的 增强逻辑回归，对照不可比，停止")
 
     df = pd.DataFrame(rows)
     df.to_csv(OUT / "metrics.csv", index=False)
@@ -180,7 +182,7 @@ def main():
     # ---- 报告 ----
     md = ["# 四个模型：朴素贝叶斯 / 逻辑回归 / 随机森林 / KNN", "",
           "**同一份数据、同一批 41 列特征、同一条时间切分、同一套镜像扩增与样本权重。**",
-          "唯一变化的是分类器本身。逻辑回归分支逐场复现发布版 M2（最大概率差 "
+          "唯一变化的是分类器本身。逻辑回归分支逐场复现发布版 增强逻辑回归（最大概率差 "
           f"{diff:.1e}），说明四者的对照条件一致。", "",
           "> 已知不完全可比之处：`KNeighborsClassifier` 不接受 `sample_weight`，"
           "所以 **KNN 用不了 365 天时间衰减权重**，其余三个模型都有。这一点在对比 KNN 时要记住。", "",
@@ -256,10 +258,10 @@ def main():
            "还是停在同一个水平——**连最「自由」的模型也到不了更高。**」", ""]
 
     md += ["## 7. 复现", "", "```powershell", "python -B -m scripts.four_models", "```", "",
-           "逻辑回归分支内置校验：与发布版 `m2_val.csv` 逐场比对，误差超过 1e-6 直接报错退出。", ""]
-    (OUT / "MODELS_COMPARISON.md").write_text("\n".join(md) + "\n", encoding="utf8")
+           "逻辑回归分支内置校验：与发布版 `logistic_regression_enhanced_val.csv` 逐场比对，误差超过 1e-6 直接报错退出。", ""]
+    write_document(OUT / "MODELS_COMPARISON.md", "\n".join(md) + "\n")
     print(f"\n[written] {OUT/'metrics.csv'}\n[written] {OUT/'knn_sweep.csv'}\n"
-          f"[written] {OUT/'MODELS_COMPARISON.md'}")
+          f"[written] {document_path(OUT/'MODELS_COMPARISON.md')}")
 
     # ---- 图 ----
     try:

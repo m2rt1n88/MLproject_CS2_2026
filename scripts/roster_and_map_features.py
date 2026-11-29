@@ -1,4 +1,4 @@
-"""从历史阵容、选手表现、地图和交手记录中生成 M2 特征。"""
+"""从历史阵容、选手表现、地图和交手记录中生成 增强逻辑回归 特征。"""
 from collections import Counter, defaultdict, deque
 
 import numpy as np

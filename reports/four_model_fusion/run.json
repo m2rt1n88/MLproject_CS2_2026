@@ -1,0 +1,26 @@
+{
+  "models": [
+    "lstm",
+    "mlp",
+    "logistic_regression_enhanced",
+    "random_forest_41"
+  ],
+  "weights": [
+    0.25,
+    0.25,
+    0.25,
+    0.25
+  ],
+  "threshold": 0.6,
+  "source_files": {
+    "primary": "reports\\confidence_primary\\predictions.csv",
+    "lstm": "reports\\lstm_confidence\\predictions.csv"
+  },
+  "source_sha256": {
+    "primary": "81e0c8283fe16eaadddc73ce346deeffccd0ceec483b830220dfab63c080fc8a",
+    "lstm": "51f6165e2323d08723aec332c6c6ab5dc45122a7b349dca5fb83079962603b9b"
+  },
+  "weight_fitting": false,
+  "source_script_sha256": "c0c2b8fd5bc9eccc01367f8e6b6de87d1305e9307a42044057cd263103dddbdb",
+  "note": "Fixed recipe, evaluated on previously inspected validation/test sets; no retraining or weight search."
+}

@@ -1,0 +1,204 @@
+{
+  "selected": {
+    "key": "hyb_n10_h16",
+    "label": "混合（+增强逻辑回归 线性项），N=10，隐层 16",
+    "n_steps": 10,
+    "hidden": 16,
+    "hybrid": true,
+    "weighted": false,
+    "fold_lr": [
+      0.002,
+      0.002,
+      0.002,
+      0.002,
+      0.001
+    ],
+    "final_lr": 0.002,
+    "final_epochs": 14,
+    "seeds": [
+      2026,
+      2027,
+      2028
+    ]
+  },
+  "threshold": 0.6,
+  "fusion": {
+    "name": "logistic_regression_enhanced+lstm/mean",
+    "kind": "mean",
+    "models": [
+      "logistic_regression_enhanced",
+      "lstm"
+    ],
+    "weights": [
+      0.5,
+      0.5
+    ]
+  },
+  "python": "3.13.3",
+  "torch": "2.9.1+cpu",
+  "device": "cpu",
+  "historical_training": {
+    "device": "cuda",
+    "seconds": 346.4,
+    "base": {
+      "head": 16,
+      "dropout": 0.2,
+      "weight_decay": 0.01,
+      "lin_l2": 0.02,
+      "batch": 128,
+      "max_epochs": 100,
+      "patience": 10,
+      "es_frac": 0.15,
+      "es_gap_days": 14
+    },
+    "lrs": [
+      0.002,
+      0.001
+    ],
+    "elo_k": 32.0,
+    "torch": "2.14.1+cu126",
+    "lr_rule": "per (config, outer fold): lowest mean inner early-stop log loss over 3 seeds (tie -> earlier in lrs); final: majority of the 5 fold choices, epochs = median of that lr's inner early-stop epochs over folds x seeds"
+  },
+  "comparison_to_historical": {
+    "val": {
+      "max_abs_probability_change": 0.031232303296093444,
+      "mean_abs_probability_change": 0.005725711797869067,
+      "winner_changes": 31,
+      "gate_changes": 39
+    },
+    "test": {
+      "max_abs_probability_change": 0.05102279043222707,
+      "mean_abs_probability_change": 0.005493132432985016,
+      "winner_changes": 32,
+      "gate_changes": 50
+    }
+  },
+  "logistic_regression_enhanced_rebuild_max_abs_diff": 1.7697309695474672e-07,
+  "leak_checks": [
+    {
+      "day": "2026-04-01",
+      "n": 28,
+      "inputs_identical": true,
+      "same_batch_prediction_difference": 0.0,
+      "full_batch_rounding_difference": 0.0
+    },
+    {
+      "day": "2026-05-12",
+      "n": 17,
+      "inputs_identical": true,
+      "same_batch_prediction_difference": 0.0,
+      "full_batch_rounding_difference": 8.278126628624705e-09
+    },
+    {
+      "day": "2026-06-24",
+      "n": 8,
+      "inputs_identical": true,
+      "same_batch_prediction_difference": 0.0,
+      "full_batch_rounding_difference": 0.0
+    },
+    {
+      "day": "2026-08-09",
+      "n": 30,
+      "inputs_identical": true,
+      "same_batch_prediction_difference": 0.0,
+      "full_batch_rounding_difference": 9.270544776285305e-09
+    },
+    {
+      "day": "2026-09-21",
+      "n": 5,
+      "inputs_identical": true,
+      "same_batch_prediction_difference": 0.0,
+      "full_batch_rounding_difference": 1.1710260539032902e-09
+    },
+    {
+      "day": "2026-10-31",
+      "n": 9,
+      "inputs_identical": true,
+      "same_batch_prediction_difference": 0.0,
+      "full_batch_rounding_difference": 3.965668571304093e-09
+    }
+  ],
+  "protected_inputs": {
+    "data\\v9_manifest.json": "ceda9de40722a3e7dba237f388dd558df99d7923fa9ac6216d54403d0c350107",
+    "data\\processed\\maps.csv": "657afd761f208b73388e4b1958c6dba48600d8dadbad3b6a2df8cf1815fadc3f",
+    "data\\processed\\matches.csv": "be10b969fb660606d432f51d885c4a52fb03a24fb0d3f3b156869e5a19ae3e94",
+    "data\\raw\\cs2_all_tiers_games.csv": "b6c010877a493b055bdc7fcf268984eb177521f981ab869fb9d79a5a097f2528",
+    "data\\raw\\cs2_tier1_games.csv": "783f6fc43f517e0c51df151cd42d69777883c4353ab80a9017c506f9529eefaa",
+    "data\\raw\\cs2_tier2_games.csv": "14702beecc0539713687b8efeae9a01218d6c1d70df949e25ddf8c15bc42efb8",
+    "data\\raw\\cs2_tier3_games.csv": "9fa7c147312115a1efffa508bc72a1ef9e4e9fdc8865a920208e3870e2d49717",
+    "data\\raw\\players.csv": "e3d7021f4ff72826f2a3c5c8bf1f2dc5835e3dd3d6a39fc5ecab85c2a542fba6",
+    "data\\raw\\teams.csv": "4213a6f93df01da0111fc4f0b2b34253036825e909d90c1ffb1a92c53fb804ec",
+    "data\\raw\\tournaments.csv": "852d6bc64e343d2e2fd703cd743848936c88628be06249642865e342e1c18c19",
+    "data\\reference\\point516_train_data.csv": "3dc875ac5576c58ac02309964cc37e912319af2af870506b94620c8075e1cfb7",
+    "data\\reference\\valve_global_monthly\\points.csv": "43b49fcfc397b6a53ae8df732ff05254e8e6d02d0475cd054b30cbf6b1d6c300",
+    "data\\reference\\valve_global_monthly\\public_pushes.csv": "4050ad7448eb987e987a03e2639a28102d9bf7a2a0f038fc6e8b152c3ebc8575",
+    "data\\reference\\valve_global_monthly\\sources.csv": "cb959e2598fa69bee592bf0e8cff108181cba166725efee1dc3eee845550a3fc",
+    "data\\processed\\clean_v2\\manifest.json": "c7178bb791032cedf9894d7dfcad75e92d33ef8ad854a68fd99cf466d04fc3ae",
+    "data\\processed\\clean_v2\\maps.csv": "ba39a8119b3e7b489edac677f4fc8d94067072006b767fe844b608269f946056",
+    "data\\processed\\clean_v2\\matches.csv": "3d4257adaf2a251dfd81d43c8ea61f53599e10839dbe9605ff6a3f94b398d237",
+    "data\\processed\\clean_v2\\match_quality.csv": "0784ee1659adcc6b69436b9a4c6455ea4750885cdba82d10c9f6e9139cc82c5a",
+    "data\\processed\\clean_v2\\README.md": "8f084b32c8f4d8359768378668a3dffe4507302ca2e6c418c7e105d32c6e67ec",
+    "data\\processed\\clean_v2\\rejected_map_rows.csv": "fd416b9c4d43ebb93bc0978d1a8322dadadc5ae4c4ee359438e5dd456526492f",
+    "data\\processed\\clean_v3\\audit_log.csv": "14e222eb0db530ab94c34c6c3a987ab45d505bb5f0a6369edd6779d3f111d408",
+    "data\\processed\\clean_v3\\manifest.json": "c672daf23d42b2d36824269550dd4aeda1840b46ef5c106f7610581b60639a39",
+    "data\\processed\\clean_v3\\maps.csv": "feea99b2b20f156fc699fb7de6b618ceacfeefd85301c5151960622785a3798a",
+    "data\\processed\\clean_v3\\matches.csv": "15ebc6fe01bf149b4eab59428ea399abe05652f79eb19c38e5ef6bff49b2d593",
+    "data\\processed\\clean_v3\\match_quality.csv": "71c594424cd1f4af86c645d9f49f29add962e855964078dd403ea20204d9e094",
+    "data\\processed\\clean_v3\\player_stats.csv": "53e99ab7044f3c9334227b62c0e3f8c6751cbc742b535d99a5622e1f807a8e4a",
+    "data\\processed\\clean_v3\\quarantined_rows.csv": "7836ae5f669855ee5010429319c2e9163171a1e6ddb67beeee95e535d5ac9bfe",
+    "data\\processed\\clean_v3\\README.md": "40c18bd87603f8097f47cc066a645067436d637f1ade4e876e544cae506e0b7e",
+    "data\\processed\\clean_v3\\team_identity_audit.csv": "e8c502c36530909e71368d51b9bbe9a6082dfe729aa173fd3a6f3d636fbb7f1c",
+    "data\\processed\\clean_v3\\logistic_regression_enhanced\\train.csv": "44b9fee93edb1563da95a6de7d4097d42d978dbe2528085718cf9cc8e3fb90d7",
+    "data\\processed\\clean_v3\\logistic_regression_enhanced\\val.csv": "8d7d36e96be99a28ebe2a28215143a536c09303567506508e20e4676985e6489",
+    "data\\processed\\clean_v2\\logistic_regression_enhanced\\train.csv": "fd2938bcfb63ca42ed0a6c2c05a745d9bac84ea9148bc9bf45c7c30f5980dc9b",
+    "data\\processed\\clean_v2\\logistic_regression_enhanced\\val.csv": "9ea174ab9f11d05c5de91c24bb4a511d6b83e7416a9a3219331d1076e347b3d2",
+    "reports\\release\\random_forest_31_oof.csv": "a1d618d0cf6ffdcff3ff398dd1e491837d2ec3dab3c7def79a67c38e1587ad60",
+    "reports\\release\\random_forest_31_test.csv": "1733fa44911a62f73170f339420fdf9053ff5b20cb7529cd2f31b3bf61e23cd5",
+    "reports\\release\\random_forest_31_val.csv": "59f23f30fb667ee32f0f5449575ac823449cc9ae657f90426b90d9b6d2edcc20",
+    "reports\\release\\logistic_regression_enhanced_oof.csv": "64c8989a113d8683b42e4ff0e4a99aeb9dcd586a6ab478195ea7fdf5f7d2e42c",
+    "reports\\release\\logistic_regression_enhanced_test.csv": "f685476cffa16039d94f11555320db4e3b14075f9a096d29c6d1793bd78f9207",
+    "reports\\release\\logistic_regression_enhanced_val.csv": "e868917415c9f855cf1d518824cf801e4418040b6f13a5ae8f8965afe1aaa3c3",
+    "reports\\release\\metrics.json": "7f898a0322ec1e590b2562957aa71e7b74c802026f4487d35a6705f58ab51985",
+    "reports\\release\\test_features.csv": "66a6a77c7f919013bb5b6791d660eff4b6dfb550702c95cae5df6fb7f5496a6d",
+    "reports\\release\\test_manifest.json": "bc7c3ad61d2c2f0ec4c4fe75ba7dea7357d9fdfc926dbe12f8ffc6bc15249644",
+    "reports\\neural_models\\LSTM.md": "975a9d29b6f0fa0e1f3db17c1cc95b2f947c0521df4d573ddf92f89b87bbe44f",
+    "reports\\neural_models\\lstm_metrics.json": "eea4ecfc3d028edc42363ce1fba1d012a0408c2d6047f22d15565069dd511250",
+    "reports\\neural_models\\lstm_oof.csv": "33f3a71fcdfc728ccbbf613582ca27645d480320c78a52fde636e09de2e99b63",
+    "reports\\neural_models\\lstm_test.csv": "37b44ea8c82c2f3845dfd7a1718b69562764b4ce0cb9ef2eebbee56cd1b24e95",
+    "reports\\neural_models\\lstm_val.csv": "67633f50e09b53d6142c221b532a77129ff046d8e59aaaeba9984addfe9fd894",
+    "reports\\neural_models\\MLP.md": "90025901acf2827eefc7b28608ab6f923fd94beda3019df50698d60324d98a2e",
+    "reports\\neural_models\\mlp_metrics.json": "8e6a31da3c1388351d21a330425a28eac7a1ebdfb9bfc21c19aa8491722107b3",
+    "reports\\neural_models\\mlp_oof.csv": "da85c7efc636762418111804a9ff512bbb818b1e9225a186491d361138bbdbcb",
+    "reports\\neural_models\\mlp_val.csv": "1aa11a973ae06472ed3f8d9adb23efc411284e6e395837008056c2aa024def2d",
+    "reports\\neural_models\\STACKING.md": "699ec6629652a743df195c833563722f07642bc8771d0e5548126380863d4896",
+    "reports\\neural_models\\stacking_forward_metrics.csv": "8232a16d8da9ecb8406c003f7a47a44743fec8b6a7ef120874678b35619513a1",
+    "reports\\neural_models\\stacking_forward_predictions.csv": "f0cdd4338cc2636f9af4a550b33713347654b4e81545b3fda8d43f6421293d3f",
+    "reports\\neural_models\\stacking_metrics.json": "47f22a17a0d6c75e9e9e01fdb47ed0d5808fb1b967858b553cbd74529b83bf9f",
+    "reports\\neural_models\\stacking_selection.json": "9c22e96b521f16a3eb8f53d61be242e6c261e39886a305b268240501d4e95656",
+    "reports\\neural_models\\stacking_test.csv": "4aec038ac465866068a8e3e7803a6d645332d6306ce9384370cfbbc9aefe7209",
+    "reports\\neural_models\\stacking_val.csv": "57c9a6358bd400caef84a206564e570181a5d259a3abcbf2c0d8b096df580982",
+    "reports\\neural_models\\stacking_val_metrics.csv": "55c82ab17d065c17ae897d4c1eed5c61f76c16b43628732d23f4eb5f124150fe",
+    "reports\\neural_models\\TEST.md": "56c4e75495b169f8c814fbc08a160cac730c3590f8f1cb5245506421c156d6f8",
+    "reports\\neural_models\\test_manifest.json": "16a75fc4cc3d729f588bfe0e5bb120373cd321073ac2f9ba7973cf0138b59be4",
+    "reports\\neural_models\\test_metrics.json": "7e5e4d41f08220ebc61fd6fbe303a21b84920af92e67aaebead9556a09b4d515",
+    "models\\random_forest_31\\model.joblib": "9bd99046cc09e2c01adbd6dffe79c41a0685ad55f5016a48b9dc22f13deaafaa",
+    "models\\logistic_regression_enhanced\\model.joblib": "99bec551faf07fdb3235d506b83148054e19cd1ba6e44480f867f2cd88a370f3"
+  },
+  "model_sha256": "ef831258eae1af58c6ba5e4ce765d663ab2aae3bb784151e1e786221ea0fd3d9",
+  "seconds": 37.588242292404175,
+  "git_head": "058e3bfe1a69694c50bdfcb85ca2d52c56584c9e",
+  "source_hashes": {
+    "scripts/evaluate_lstm_confidence.py": "ad117db2e3acc2ab01e1d3e18ff7635d50fee74b5c5bec3233f1ec58c5336545",
+    "scripts/train_siamese_lstm.py": "354e9ac8e526a9da0d8d97edc8808188bd0eb5770fb18044028ec29237871286",
+    "scripts/sequence_features.py": "985f4ebeb7ea35a3b1e7c590372eee4f6da027390a8e697ee895f2551cc4cd7b",
+    "scripts/confidence.py": "252ca04df5dfa4ab76f6b735ddbc2947816978726e7f64bca0636f2cfe448ce7",
+    "scripts/score_neural_models_test.py": "930a66f845729f77857ccbafd3a9dcb1e95aa13c60b5d9dd7573b3014b4a53ad"
+  },
+  "verification": {
+    "targeted_tests_passed": 30,
+    "repeat_cpu_fit_states_identical": true,
+    "export_rows": 12381,
+    "protected_files_unchanged": true
+  },
+  "model_path": "models/lstm/model.pt"
+}

@@ -1,0 +1,13 @@
+{
+  "model": "lightgbm_enhanced",
+  "label": "LightGBM（增强特征）",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/confidence_primary/summary.csv",
+  "metrics_source_model": "lightgbm_enhanced",
+  "metrics_source_sha256": "78aa34e6d35fa8653e321e5c9aefc8485f88a656f636e3eeb8d17c0b3ca0eff8",
+  "predictions_source": "reports/confidence_primary/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "weights": "models/lightgbm_enhanced/model.joblib",
+  "weights_sha256": "e2270cc6b5cda899b7d909b63dd95bb9cafbb9b9e930b06e06ec17248915ba83"
+}

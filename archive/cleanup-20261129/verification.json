@@ -1,0 +1,16 @@
+{
+  "protected_files_unchanged": 223,
+  "duplicates_removed": 21,
+  "unique_learning_files_retained": 13,
+  "broken_local_links": [],
+  "removed_file_bytes": 150587588,
+  "backup_zip_bytes": 82273019,
+  "net_bytes_saved_before_metadata": 68314569,
+  "unit_tests_passed": 61,
+  "five_model_smoke_check": {
+    "predictions": 120,
+    "accepted": 73,
+    "abstained": 47
+  },
+  "max_probability_difference_allowed": 1e-12
+}

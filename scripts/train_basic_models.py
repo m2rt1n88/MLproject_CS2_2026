@@ -6,8 +6,8 @@
   * 决策树：第三章 / Assignment 3「SVM and Ensemble Learning」里随机森林与 AdaBoost
     的前置模型；和同输入随机森林对照，可以量化 bagging 的贡献。
 
-纪律（与 M1/M2 一致，否则不可比）：
-  * 只读冻结的 clean_v2/m2/{train,val}.csv，不碰 models/ 与 manifest；
+纪律（与 随机森林（31 特征）/增强逻辑回归 一致，否则不可比）：
+  * 只读冻结的 clean_v2/logistic_regression_enhanced/{train,val}.csv，不碰 models/ 与 manifest；
   * 同一个 design()（41 列）、同一条时间切分、同一套镜像扩增、同样的 365 天样本权重；
   * 只在训练期留出（OOF）与开发验证（val）上比，**不碰测试集**。
 
@@ -21,6 +21,8 @@
 """
 from __future__ import annotations
 
+from scripts.documentation import document_path, write_document
+
 from pathlib import Path
 
 import numpy as np
@@ -31,13 +33,13 @@ from sklearn.tree import DecisionTreeClassifier
 from threadpoolctl import threadpool_limits
 
 from scripts.match_splits_and_metrics import ROOT, chronological_folds
-from scripts.train_m1_m2 import design, partition, weights
+from scripts.train_release_models import design, partition, weights
 
 OUT = ROOT / "reports/basic_models"
 FIG = ROOT / "reports/figures"
 SEED = 2026
 TREE_DEPTHS = [2, 3, 5, 8, 12, None]
-TREE_LEAF = 36                                    # 与 M1 随机森林一致
+TREE_LEAF = 36                                    # 与 随机森林（31 特征）一致
 NB_SMOOTHING = [1e-9, 1e-6, 1e-3, 1e-1, 1.0]      # sklearn 默认 1e-9
 RF_LEAF, RF_TREES = 36, 128
 
@@ -163,7 +165,7 @@ def main():
     # ---- 5. 报告 ----
     md = ["# 两个课内基础模型：朴素贝叶斯与决策树", "",
           f"- 数据：clean_v2 冻结特征，train {len(TRAIN):,} / val {len(VAL):,}；"
-          "41 列 design()、镜像扩增、365 天样本权重，与 M1/M2 同条件",
+          "41 列 design()、镜像扩增、365 天样本权重，与 随机森林（31 特征）/增强逻辑回归 同条件",
           "- 只在训练期留出（OOF）与开发验证（val）上评估；**测试集不参与**", "",
           "## 1. 决策树：深度扫描", "",
           "| 设置 | 训练集准确率 | val 准确率 | val log loss | val ECE | OOF 准确率 | OOF log loss |",
@@ -182,8 +184,8 @@ def main():
     md += ["", "## 3. 与已有模型对照（同一验证集 1,968 场）", "",
            "| 模型 | val 准确率 | val log loss | 说明 |", "|---|---:|---:|---|",
            "| 永远猜 team1 | 56.96% | — | 下限 |",
-           "| M1 随机森林（31 列） | 61.59% | 0.6442 | 已有基线 |",
-           "| M2 增强逻辑回归（41 列） | 63.26% | 0.6338 | 正式模型 |",
+           "| 随机森林（31 特征）（31 列） | 61.59% | 0.6442 | 已有基线 |",
+           "| 增强逻辑回归（41 列） | 63.26% | 0.6338 | 正式模型 |",
            f"| **随机森林（41 列）** | **{rf41.val_acc:.2%}** | **{rf41.val_logloss:.4f}** | "
            "本次补的 bagging 对照 |",
            f"| 决策树（不限深度、叶子≥36） | {tree_same_leaf.val_acc:.2%} | "
@@ -209,19 +211,19 @@ def main():
            "验证集 63.1%→57.7%，log loss 0.6502→0.8560。两条线在深度 5 附近交叉，"
            "这就是教科书里的过拟合曲线。",
            f"3. **朴素贝叶斯的准确率会骗人**：var_smoothing={nb_worst.setting.split('=')[1]} 时"
-           f"验证集准确率 {nb_worst.val_acc:.2%}，比正式模型 M2（63.26%）还高，"
+           f"验证集准确率 {nb_worst.val_acc:.2%}，比正式模型 增强逻辑回归（63.26%）还高，"
            f"但 log loss 高达 {nb_worst.val_logloss:.4f}、ECE {nb_worst.val_ece:.4f}。"
            "条件独立假设把高度相关的特征当成独立证据重复累加，概率被推到 0/1 附近；"
            "猜对时没奖励，猜错时代价极大。**这是「为什么主指标必须用 log loss 而不是准确率」"
            "最直接的一条证据。**",
-           f"4. **但按 log loss，两个新模型都没赢过 M2**（0.6338）：随机森林 41 列 "
+           f"4. **但按 log loss，两个新模型都没赢过 增强逻辑回归**（0.6338）：随机森林 41 列 "
            f"{rf41.val_logloss:.4f}、朴素贝叶斯 {best['朴素贝叶斯'].val_logloss:.4f}。"
            "差距只有零点几个百分点，且都在验证集抽样误差内。",
            "5. **深度 3 的树只用了 4 个特征**（见上表）：`diff_team_player` 占 0.745，"
            "其余三个各约 0.08，剩下的全是 0。一棵只问三个问题的树就能到 62%，"
            "与特征消融「增益集中在图论实力」的结论完全一致。", ""]
-    (OUT / "BASIC_MODELS.md").write_text("\n".join(md) + "\n", encoding="utf8")
-    print(f"\n[written] {OUT/'metrics.csv'}\n[written] {OUT/'BASIC_MODELS.md'}")
+    write_document(OUT / "BASIC_MODELS.md", "\n".join(md) + "\n")
+    print(f"\n[written] {OUT/'metrics.csv'}\n[written] {document_path(OUT/'BASIC_MODELS.md')}")
 
     # ---- 6. 图 ----
     try:
@@ -248,7 +250,7 @@ def main():
                 label="val log loss")
         a2.plot([s.split("=")[1] for s in n.setting], n.val_ece, "s--", color="#c05621",
                 label="val ECE")
-        a2.axhline(0.6338, color="#8a8a8a", linestyle=":", linewidth=1.2, label="M2 log loss")
+        a2.axhline(0.6338, color="#8a8a8a", linestyle=":", linewidth=1.2, label="增强逻辑回归 log loss")
         a2.set_xlabel("var_smoothing")
         a2.set_title("朴素贝叶斯：过度自信")
         a2.legend(frameon=False, fontsize=9.5)

@@ -3,6 +3,10 @@ from itertools import combinations
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+
+import numpy as np
+import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,6 +14,24 @@ DASH = ROOT / 'dashboard'
 
 
 class SingaporeDashboardTests(unittest.TestCase):
+    def test_dashboard_keeps_probabilities_below_cli_confidence_threshold(self):
+        from scripts import build_singapore_dashboard as builder
+        event = {'start': '2026-11-24', 'fixtures': [],
+                 'roster': [{'id': str(i), 'history': f'Team {i}'} for i in range(32)]}
+        matches = pd.DataFrame({'match_id': range(32),
+                                'date': pd.to_datetime(['2026-10-01']*32),
+                                'team1': [f'Team {i}' for i in range(32)],
+                                'team2': [f'Team {(i+1)%32}' for i in range(32)]})
+        def features(rows, *args):
+            return rows[['match_id']].copy()
+        with patch.object(builder, 'build_features', side_effect=features), \
+                patch.object(builder, 'past_features', side_effect=features), \
+                patch.object(builder, 'build_strength', side_effect=features), \
+                patch.object(builder, 'predict', return_value=np.full(496, .55)):
+            data = builder.build_dashboard_data(event, matches, pd.DataFrame(), {}, {})
+        self.assertEqual(len(data['predictions']), 496)
+        self.assertEqual(set(data['predictions'].values()), {.55})
+
     @classmethod
     def setUpClass(cls):
         script = (DASH / 'predictions.js').read_text(encoding='utf-8').strip()
@@ -47,8 +69,8 @@ class SingaporeDashboardTests(unittest.TestCase):
                 self.assertIsNone(probability)
 
     def test_frozen_model_and_history_provenance(self):
-        weight = ROOT / 'models/m2/m2_clean_retuned.joblib'
-        self.assertEqual(self.data['model'], 'M2')
+        weight = ROOT / 'models/logistic_regression_enhanced/model.joblib'
+        self.assertEqual(self.data['model'], '增强逻辑回归')
         self.assertEqual(self.data['modelSha256'], hashlib.sha256(weight.read_bytes()).hexdigest())
         self.assertEqual(self.data['predictionDay'], self.data['start'])
         self.assertLess(self.data['historyThrough'], self.data['predictionDay'])

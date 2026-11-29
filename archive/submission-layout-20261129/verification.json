@@ -1,0 +1,10 @@
+{
+  "moved_document_count": 42,
+  "tests_passed": 85,
+  "broken_document_links": [],
+  "model_data_results_unchanged": true,
+  "externally_changed_presentation_not_modified_by_cleanup": [
+    "Pre/CS2 Match Prediction - Part 1 (Project Briefing).pptx"
+  ],
+  "dependency_validation": "All pinned versions present in existing local runtime; CPU torch import and matplotlib rendering passed. Fresh internet installation not performed."
+}

@@ -1,0 +1,13 @@
+{
+  "model": "lstm",
+  "label": "孪生 LSTM",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/lstm_confidence/summary.csv",
+  "metrics_source_model": "lstm",
+  "metrics_source_sha256": "ff9e6b9e5420a44d90f37a9b6ce2db080e4512a2023f6c0fa5a6092bd128a1e5",
+  "predictions_source": "reports/lstm_confidence/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "weights": "models/lstm/model.pt",
+  "weights_sha256": "ef831258eae1af58c6ba5e4ce765d663ab2aae3bb784151e1e786221ea0fd3d9"
+}

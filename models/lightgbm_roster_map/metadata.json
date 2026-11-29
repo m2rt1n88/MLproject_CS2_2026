@@ -1,0 +1,13 @@
+{
+  "model": "lightgbm_roster_map",
+  "label": "LightGBM（阵容地图特征）",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/confidence/summary.csv",
+  "metrics_source_model": "lightgbm_roster_map",
+  "metrics_source_sha256": "5f07d5abe8880be8508260be6197fa4dc59f5e9316bec77379f524ef40892281",
+  "predictions_source": "reports/confidence/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "weights": "models/lightgbm_roster_map/model.joblib",
+  "weights_sha256": "c8e9c4faa2dd0c892c448ea9266d6818c92f9f766ca90578cb450afacc62a331"
+}

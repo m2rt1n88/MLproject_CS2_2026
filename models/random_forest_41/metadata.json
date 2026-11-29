@@ -1,0 +1,13 @@
+{
+  "model": "random_forest_41",
+  "label": "随机森林（41 特征）",
+  "dataset": "v9-clean-v2",
+  "metrics_source": "reports/confidence_primary/summary.csv",
+  "metrics_source_model": "random_forest_41",
+  "metrics_source_sha256": "78aa34e6d35fa8653e321e5c9aefc8485f88a656f636e3eeb8d17c0b3ca0eff8",
+  "predictions_source": "reports/confidence_primary/predictions.csv",
+  "threshold": 0.6,
+  "dashboard_applies_threshold": false,
+  "weights": "models/random_forest_41/model.joblib",
+  "weights_sha256": "1387fdd90801ae15cca7b06aeaf32ff1c4f78aecf86eae9e5ffd6003482c0867"
+}
