@@ -26,7 +26,7 @@ BULK = ROOT / 'temp/hltv_bulk'
 QUEUE = BULK / 'queue'
 CHUNK = 400
 
-# models/lstm_release/known_map_lstm_base_seed2026/config.json
+# 与已冻结的按场次序列切分口径一致，不随模型目录移动
 SPLITS = [('warmup_history', None, '2024-01-21'), ('inner_train', '2024-01-21', '2025-07-31'),
           ('early_stop', '2025-08-01', '2025-09-30'), ('val', '2025-10-01', '2026-03-31')]
 DEV_END = '2026-04-01'

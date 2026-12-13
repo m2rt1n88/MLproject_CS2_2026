@@ -1,6 +1,6 @@
 # clean_v3：可追溯的数据清洗候选版
 
-本版由 `scripts/build_clean_v3.py` 从冻结的 v9 原始数据生成。它是独立候选数据集，尚未替换正式 clean_v2，也没有训练新模型、生成测试预测或重新评估测试成绩。原始数据、clean_v2、M1/M2 权重及 release 文件在构建前后逐文件校验，保持不变。
+本版在 `main` 分支由 `scripts/build_clean_v3.py` 从冻结的 v9 原始数据生成；本分支只保留快照作为扩展数据集的输入。它是独立候选数据集，尚未替换正式 clean_v2，也没有训练新模型、生成测试预测或重新评估测试成绩。原始数据、clean_v2、M1/M2 权重及 release 文件在构建前后逐文件校验，保持不变。
 
 ## 清洗结果
 
@@ -67,10 +67,10 @@ K/D/A 检查非负整数，ADR 检查非负有限值，KAST 检查 0–100，KD 
 在仓库根目录运行：
 
 ```powershell
-F:\venvs\ml-cs2\Scripts\python.exe -B -m scripts.build_clean_v3
-F:\venvs\ml-cs2\Scripts\python.exe -B -m scripts.build_clean_v3 --verify
-F:\venvs\ml-cs2\Scripts\python.exe -B -m unittest discover -s tests
-F:\venvs\ml-cs2\Scripts\python.exe -B -m scripts.train_m1_m2 verify
+# 以下命令与清洗脚本均在 main 分支；本分支只消费已冻结的 clean_v3 快照
+python -B -m scripts.build_clean_v3
+python -B -m scripts.build_clean_v3 --verify
+python -B -m unittest discover -s tests
 ```
 
 只生成清洗表、不重建历史特征时可使用 `--tables-only`。构建器会写入固定的 clean_v3 目录；反复生成时按 manifest 中的文件清单使用产物。

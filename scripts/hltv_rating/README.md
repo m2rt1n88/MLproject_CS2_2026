@@ -9,7 +9,7 @@
 
 **队列规划**
 
-- `plan_queue.py`：按 `models/lstm_release/known_map_lstm_base_seed2026/config.json` 的口径排队——只保留 `day < 2026-04-01`，并按日期升序。原因是选手指标是生涯累计（`sum(rating*rounds)/sum(rounds)`），越早的图影响越多后续行；序列输入是 `SEQ_LEN = 20` 按场次截取，不是 90 天窗口。
+- `plan_queue.py`：按 `SPLITS`（`warmup_history / inner_train / early_stop / val`，与已冻结的序列切分口径一致）排队——只保留 `day < 2026-04-01`，并按日期升序。原因是选手指标是生涯累计（`sum(rating*rounds)/sum(rounds)`），越早的图影响越多后续行；序列输入是 `SEQ_LEN = 20` 按场次截取，不是 90 天窗口。
 - 日期一律取自 `temp/hltv_bulk/checkpoint/match_parse_cache.jsonl` 的 `series.day`，不推算。
 
 **数据抽取与验收**

@@ -1,43 +1,39 @@
-# CS2 职业比赛胜负预测
+# CS2 第二数据集：地图级扩展集与 HLTV Rating 3.0
 
-用开赛前已经知道的信息预测整场比赛中队一获胜的概率。**M1、M2 已冻结。队员接手 M3/M4，从[训练与交接说明](docs/TRAINING_PROTOCOL.md)开始。**
+本分支（`v2-dataset-expansion`）的产出是两份数据集和对应的抓取/回填工具。
 
-| 正式版本 | 同一开发验证集（1,968 场，全覆盖） | log loss ↓ | 验收记录 |
-|---|---:|---:|---|
-| M1：随机森林，31 个基础特征 | 61.59%（1,212 场正确） | 0.644188 | [方法与效果](reports/M1.md) |
-| M2：增强逻辑回归，41 个赛前特征 | 63.26%（1,245 场正确） | 0.633779 | [方法与效果](reports/M2.md) |
+第一数据集的清洗快照（`data/processed/clean_v2`、`data/processed/clean_v3`、`data/raw/players.csv`、`data/v9_manifest.json`）在这里只作为**扩展数据集的输入依赖**保留；第一数据集的模型、dashboard、课程资料只维护在 `main` 分支，不在本分支重复。
 
-两版均使用固定 v9 快照的 [clean_v2 清洗数据](data/processed/clean_v2/README.md)。以上是开发验证成绩；M1/M2 未评估最终测试集。70% 是后续全场准确率目标。
+| 数据集 | 位置 | 规模 | 说明 |
+|---|---|---:|---|
+| 地图级扩展集（合并版，建议主用） | [known_map_v2_extended/data/bulk_with_headshots_v1](known_map_v2_extended/data/bulk_with_headshots_v1/README.md) | 12,615 图 / 6,150 系列 / 158 列 | Kaggle v2 冻结前缀 + `clean_v3` 追加段，含已验证的 Rating 3.0 与爆头历史 |
+| HLTV Rating 3.0 逐选手逐图 | [data/processed/hltv_rating_v1](data/processed/hltv_rating_v1) | 35,430 行 / 3,543 页 | 每行一名选手在某一地图的 Rating 3.0，无缺值 |
 
-## 复现
+## 目录
 
-在项目根目录，用 Python 3.13.3 的项目环境执行：
-
-```powershell
-python -m pip install -r requirements.txt
-python -B -m scripts.train_m1_m2 verify
+```
+known_map_v2/            冻结 Kaggle v2 快照（maps.csv）+ 读表适配器，扩展集的输入
+known_map_recent/        按 clean_v3 重建的时序特征、HLTV 历史补丁回填
+known_map_v2_extended/   扩展集构建：browser_pilot_v1 / bulk_v1 / bulk_with_headshots_v1
+scripts/hltv_rating/     Rating 3.0 采集队列、抽取、覆盖率与打包
+data/processed/           clean_v2、clean_v3（输入）+ hltv_rating_v1（产出）
+reports/hltv_*           回填与合并的核验记录
+handoff/                 V2 交接文档
 ```
 
-`verify` 使用交付的权重和预测核对成绩；`python -B -m scripts.train_m1_m2 train` 从冻结特征重新训练两版并生成[逐场预测和指标](reports/release)。本机可用 `.\.venv\m1\python.exe` 替换 `python`。重建清洗表用 `python -B -m scripts.build_clean_match_dataset`，运行检查用 `python -B -m unittest discover -s tests`。
+## 复现与验证
 
-## 新加坡 Major 胜率 Dashboard
-
-用浏览器打开 [dashboard/index.html](dashboard/index.html) 即可查看，不用启动服务或安装网页依赖。页面显示 Majors.im 的 2026-11-26 对阵快照，也支持从 32 支参赛队中任选两队比较胜率。队徽来自同一赛事页面，已随网页保存，可离线显示。已公布和假想对阵都用同一套 M2 胜率，不模拟赛程、晋级或 Pick’em。
-
-预测统一以 2026-11-24 开赛日为基准，只使用截至 2026-10-31（UTC）的 v9 历史数据；不把 Major 赛果写入特征，也不使用赛制（与冻结 M2 的训练口径一致）。队伍改名映射和已公布对阵保存在 [dashboard/event.json](dashboard/event.json)。赛程不自动同步；添加新对阵后，使用项目的 Python 3.13 环境重新生成展示数据：
+在项目根目录，用 Python 3.13 的项目环境执行（输出目录须不存在，避免覆盖已交付快照）：
 
 ```powershell
-python -B -m scripts.build_singapore_dashboard
+.\.venv\m1\python.exe -B -m known_map_v2_extended.build --out known_map_v2_extended/runs/rebuild
+.\.venv\m1\python.exe -B -m unittest known_map_v2_extended.test_build known_map_v2_extended.test_backfill_plan known_map_v2_extended.test_offline_mapstats known_map_v2_extended.test_browser_headshots known_map_v2_extended.test_bulk_backfill tests.test_known_map_experiment known_map_recent.tests.test_hltv_backfill
 ```
 
-## 项目资料
-
-- [项目计划](PLAN.md)：课程的八种模型、两组分工、M3–M5 的目标及验收方式。
-- [数据质量](data/processed/clean_v2/README.md)与[原始数据探查](reports/dataset_profile.txt)：覆盖率、阵容和赛制缺失的处理。
-- [第三方参考项目](references/README.md)与 [M3 历史实验包](handoff/m3-experiments.zip)：正式 M1/M2 不依赖外部排名和第三方模型。
+`Rating 3.0` 那一份由 `scripts/hltv_rating` 从其播放列表生成，覆盖率、缺值与页面抓取口径见 `data/processed/hltv_rating_v1/manifest.json`；原始 HTML 不入库。地图级扩展集的缺失列、来源与限制见各 `README.md`。
 
 ## 数据来源与许可
 
-- 数据：[Kaggle · Counter-Strike Pro Matches](https://www.kaggle.com/datasets/ektarr/counter-strike-pro-matches)，CC BY-SA 4.0，原始数据抓取自 HLTV。
-- 参考项目：许可见各仓库；`hltv-async-api` 与 `hltv-scraper-api` 为 MIT，其余无 LICENSE 文件。
+- 基础数据：Kaggle · Counter-Strike Pro Matches（CC BY-SA 4.0，原始抓取自 HLTV）。
+- Rating 3.0：HLTV 公开逐图计分板（`/stats/matches/mapstatsid/<id>`），逐页人工会话采集。
 - 本项目仅用于课程学习，不用于任何商业用途或博彩场景。

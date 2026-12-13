@@ -18,4 +18,4 @@
 
 **交付与使用。** [比赛主表](matches.csv)、[地图表](maps.csv)、[逐场质量记录](match_quality.csv)、[冲突地图候选](rejected_map_rows.csv)、[数据校验清单](manifest.json)。正式 M1/M2 均使用[训练特征](m2/train.csv)和[验证特征](m2/val.csv)。M1 读取 31 个基础输入；M2 使用 `scripts.train_m1_m2.design` 生成 41 列。质检字段和当前比分不得作为本场输入。
 
-在项目根目录运行 `python -B -m scripts.build_clean_match_dataset` 可从固定 v9 复建清洗产物；CSV 指纹忽略 CRLF/LF 差异。正式训练、复核及 M3 数据接口见[队员交接说明](../../../docs/TRAINING_PROTOCOL.md)。
+在 `main` 分支的项目根目录运行 `python -B -m scripts.build_clean_match_dataset` 可从固定 v9 复建清洗产物；CSV 指纹忽略 CRLF/LF 差异。本分支只保留该快照作为扩展数据集的输入，正式训练与复核见 `main`。
