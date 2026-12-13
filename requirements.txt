@@ -1,13 +1,13 @@
-# Project runtime: Windows x64, CPython 3.12.14.
-# CPU PyTorch matches the latest LSTM rerun; CUDA is not required.
+# 项目运行基线：Windows x64、CPython 3.12.14（实测环境）。
+# 版本取自跑通 81 个单元测试、并用 scikit-learn 重训冻结模型的环境；无需 GPU。
 --extra-index-url https://download.pytorch.org/whl/cpu
-numpy==2.5.1
-pandas==2.3.3
-scipy==1.18.0
+joblib==1.6.0
+lightgbm==4.7.0
+matplotlib==3.11.2
+numpy==2.3.5
+pandas==3.0.1
 scikit-learn==1.10.0
-joblib==1.5.3
-threadpoolctl==3.6.0
-tzdata==2026.3
-lightgbm==4.6.0
+scipy==1.18.1
+threadpoolctl==3.8.0
 torch==2.9.1
-matplotlib==3.10.8
+tzdata==2025.2
