@@ -1,8 +1,3 @@
-"""Build the offline Singapore Major dashboard using raw 增强逻辑回归 probabilities.
-
-The dashboard is deliberately exempt from the confidence/abstention policy used
-by CLI predictions. Low-confidence probabilities must remain visible here.
-"""
 import hashlib
 from itertools import combinations
 import json
@@ -49,8 +44,6 @@ def build_dashboard_data(event, matches, maps, events, bundle):
         for i, (a, b) in enumerate(pairs)
     ])
     # The three builders emit the day's features before updating history.
-    # Placeholders are processed only after all target features have been emitted;
-    # no later rows use their outcomes. BO1/BO3/BO5 remain disabled as in training.
     all_rows = pd.concat([matches, targets], ignore_index=True)
     target_ids = targets.match_id.to_list()
     with threadpool_limits(limits=1):
@@ -60,7 +53,7 @@ def build_dashboard_data(event, matches, maps, events, bundle):
         features = base.join(roster_features, validate='one_to_one').join(strength, validate='one_to_one')
         probabilities = predict(bundle, features)
     if not (np.isfinite(probabilities).all() and ((0 <= probabilities) & (probabilities <= 1)).all()):
-        raise ValueError('Invalid 增强逻辑回归 probabilities')
+        raise ValueError('Invalid enhanced logistic regression probabilities')
 
     outcomes = pd.concat([matches[['team1', 'date']].rename(columns={'team1': 'team'}),
                           matches[['team2', 'date']].rename(columns={'team2': 'team'})])
@@ -77,7 +70,7 @@ def build_dashboard_data(event, matches, maps, events, bundle):
         covered = team_history[left]['matches'] and team_history[right]['matches']
         predictions[left + '|' + right] = round(float(probabilities[i]), 8) if covered else None
     return {**event, 'historyThrough': str(matches.date.max().date()), 'predictionDay': str(day.date()),
-            'model': '增强逻辑回归', 'modelSha256': hashlib.sha256(MODEL.read_bytes()).hexdigest(),
+            'model': 'enhanced logistic regression', 'modelSha256': hashlib.sha256(MODEL.read_bytes()).hexdigest(),
             'teamHistory': team_history, 'predictions': predictions}
 
 
@@ -88,7 +81,7 @@ def main():
     matches, maps, raw_maps, _ = clean(raw, load_tiers())
     bundle = joblib.load(MODEL)
     if bundle['stage'] != 'logistic_regression_enhanced' or bundle['dataset'] != 'v9-clean-v2':
-        raise ValueError('Expected the frozen 增强逻辑回归 release')
+        raise ValueError('Expected the frozen enhanced logistic regression release')
     data = build_dashboard_data(event, matches, maps, events_for_history(raw_maps, matches), bundle)
     output = json.dumps(data, ensure_ascii=True, separators=(',', ':'), allow_nan=False)
     (DASH / 'predictions.js').write_text('window.SINGAPORE_DATA = ' + output + ';\n', encoding='utf-8')

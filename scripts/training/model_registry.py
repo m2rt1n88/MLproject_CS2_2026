@@ -1,4 +1,3 @@
-"""Adapters for the implemented model families at cbf8e4; no parameter search."""
 import importlib
 import json
 
@@ -20,15 +19,15 @@ BASELINE_MODELS = ('logistic_regression', 'linear_svm', 'adaboost', 'lightgbm_ba
                    'naive_bayes', 'naive_bayes_default', 'decision_tree',
                    'rolling_elo', 'frozen_elo')
 LABELS = {
-    'random_forest_31': '随机森林（31 特征）', 'logistic_regression_enhanced': '增强逻辑回归',
-    'logistic_regression': '基础逻辑回归', 'linear_svm': '线性 SVM',
-    'adaboost': 'AdaBoost', 'lightgbm_basic': 'LightGBM（基础特征）',
-    'lightgbm_roster_map': 'LightGBM（阵容地图特征）', 'lightgbm_enhanced': 'LightGBM（增强特征）',
-    'bradley_terry': 'Bradley–Terry（队伍）', 'bradley_terry_context': 'Bradley–Terry（含赛前特征）',
-    'mlp': 'MLP', 'naive_bayes': '朴素贝叶斯（OOF 选参）',
-    'naive_bayes_default': '朴素贝叶斯（默认参数）', 'decision_tree': '决策树',
-    'random_forest_41': '随机森林（41 特征）', 'knn': 'KNN',
-    'rolling_elo': '滚动 Elo 基准', 'frozen_elo': '固定 Elo 基准（K=32）',
+    'random_forest_31': 'random forest (31 features)', 'logistic_regression_enhanced': 'enhanced logistic regression',
+    'logistic_regression': 'logistic regression', 'linear_svm': 'linear SVM',
+    'adaboost': 'AdaBoost', 'lightgbm_basic': 'LightGBM (basic features)',
+    'lightgbm_roster_map': 'LightGBM (roster and map features)', 'lightgbm_enhanced': 'LightGBM (enhanced features)',
+    'bradley_terry': 'Bradley-Terry (teams)', 'bradley_terry_context': 'Bradley-Terry (with pre-match features)',
+    'mlp': 'MLP', 'naive_bayes': 'naive Bayes (tuned on OOF)',
+    'naive_bayes_default': 'naive Bayes (default parameters)', 'decision_tree': 'decision tree',
+    'random_forest_41': 'random forest (41 features)', 'knn': 'KNN',
+    'rolling_elo': 'rolling Elo baseline', 'frozen_elo': 'frozen Elo baseline (K=32)',
 }
 
 
@@ -55,8 +54,8 @@ def locked_settings():
             for name, group in basic_scores.groupby('model')}
     knn_scores = pd.read_csv(ROOT / 'reports/four_models/knn_sweep.csv')
     mlp_key = json.loads((ROOT / 'reports/neural_models/mlp_metrics.json').read_text(encoding='utf8'))['selected']['key']
-    return dict(historical=historical, tree_depth=int(best['决策树'].split('=')[1]),
-                nb_smoothing=float(best['朴素贝叶斯'].split('=')[1]),
+    return dict(historical=historical, tree_depth=int(best['decision tree'].split('=')[1]),
+                nb_smoothing=float(best['naive Bayes'].split('=')[1]),
                 knn_k=int(knn_scores.loc[knn_scores.oof_logloss.idxmin(), 'k']), mlp_key=mlp_key)
 
 

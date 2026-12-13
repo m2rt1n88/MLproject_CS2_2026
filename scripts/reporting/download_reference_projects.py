@@ -1,8 +1,3 @@
-"""下载第三方参考项目到 references/；小项目取快照，大项目只取指定文件。
-
-在项目根目录运行：python -m scripts.reporting.download_reference_projects
-"""
-
 import io
 import shutil
 import time

@@ -1,6 +1,6 @@
 {
   "model": "logistic_regression_lstm_fusion",
-  "label": "增强逻辑回归 + 孪生 LSTM（各 50%）",
+  "label": "enhanced logistic regression + Siamese LSTM (50% each)",
   "dataset": "v9-clean-v2",
   "metrics_source": "reports/four_model_fusion/summary.csv",
   "metrics_source_model": "logistic_regression_enhanced_lstm_mean",

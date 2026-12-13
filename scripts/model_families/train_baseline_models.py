@@ -1,4 +1,3 @@
-"""随机森林（31 特征）: select four classifiers on forward training folds, then evaluate on validation."""
 import json
 import platform
 

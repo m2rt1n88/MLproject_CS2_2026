@@ -1,4 +1,3 @@
-"""Matched team/player ablation on clean_v2. Leave the final test and main model untouched."""
 import json
 
 import numpy as np
@@ -23,7 +22,7 @@ JOINT_COLUMNS = {'diff_player_team', 'diff_team_player',
 
 def variants(columns):
     if not (PLAYER_COLUMNS | JOINT_COLUMNS).issubset(columns):
-        raise ValueError('Unexpected 增强逻辑回归 design; recheck feature classification')
+        raise ValueError('Unexpected enhanced logistic regression design; recheck feature classification')
     return {
         'team_only': [c for c in columns if c not in PLAYER_COLUMNS | JOINT_COLUMNS],
         'player_only': [c for c in columns if c in PLAYER_COLUMNS],

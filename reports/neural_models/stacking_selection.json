@@ -2,7 +2,7 @@
   "version": 1,
   "seed": 2026,
   "gap_days": 30,
-  "gate": "pooled forward logloss < 增强逻辑回归 and < scaled_logistic_regression_enhanced, and lower in >=3 of 4 folds against each",
+  "gate": "pooled forward logloss < enhanced logistic regression and < scaled_logistic_regression_enhanced, and lower in >=3 of 4 folds against each",
   "bases_requested": [
     "random_forest_31",
     "mlp",

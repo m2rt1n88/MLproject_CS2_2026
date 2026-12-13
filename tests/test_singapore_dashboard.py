@@ -70,7 +70,7 @@ class SingaporeDashboardTests(unittest.TestCase):
 
     def test_frozen_model_and_history_provenance(self):
         weight = ROOT / 'models/logistic_regression_enhanced/model.joblib'
-        self.assertEqual(self.data['model'], '增强逻辑回归')
+        self.assertEqual(self.data['model'], 'enhanced logistic regression')
         self.assertEqual(self.data['modelSha256'], hashlib.sha256(weight.read_bytes()).hexdigest())
         self.assertEqual(self.data['predictionDay'], self.data['start'])
         self.assertLess(self.data['historyThrough'], self.data['predictionDay'])

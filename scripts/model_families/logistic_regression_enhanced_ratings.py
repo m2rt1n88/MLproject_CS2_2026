@@ -1,4 +1,3 @@
-"""Strictly past schedule-adjusted rating features for the 增强逻辑回归 optimization."""
 from collections import defaultdict, deque
 from datetime import timedelta
 

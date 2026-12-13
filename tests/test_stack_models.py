@@ -1,5 +1,3 @@
-"""融合层检查：互补性、前向拟合掩码、凸权重约束，以及 apply 与已写出的 val 预测一致。"""
-
 import json
 import unittest
 
@@ -51,7 +49,7 @@ class MetaLearnerTests(unittest.TestCase):
         self.assertTrue((w >= 0).all())
 
     def test_logit_weights_are_nonnegative_and_mean_is_equal(self):
-        p = np.column_stack([self.probs['logistic_regression_enhanced'], 1 - self.probs['x']])  # 反向的模型应被压到 0 附近
+        p = np.column_stack([self.probs['logistic_regression_enhanced'], 1 - self.probs['x']])  # the inverted model should be pushed towards zero weight
         self.assertTrue((np.asarray(fit_weights('logit', p, self.y)) >= 0).all())
         self.assertEqual(fit_weights('mean', p, self.y), [0.5, 0.5])
 
@@ -70,7 +68,7 @@ class ForwardMaskTests(unittest.TestCase):
             self.assertFalse(mask[fold >= k].any())
             self.assertTrue(mask.any())
             self.assertTrue((dates[mask] < start - pd.Timedelta(GAP_DAYS, unit='D')).all())
-            # 间隔内的更早折行必须被排除
+            # Rows inside the gap must be excluded even though they belong to an earlier fold
             gap_rows = (fold < k) & (dates >= start - pd.Timedelta(GAP_DAYS, unit='D')).to_numpy()
             self.assertFalse(mask[gap_rows].any())
 
@@ -79,7 +77,7 @@ class ForwardMaskTests(unittest.TestCase):
         fold = np.repeat(np.arange(1, 4), 100)
         mask = forward_fit_mask(dates, fold, 2)
         start = dates[fold == 2].min()
-        self.assertEqual(int(mask.sum()), 70)          # 第 1 折 100 天里只有最早 70 天够远
+        self.assertEqual(int(mask.sum()), 70)          # of fold 1's 100 days only the earliest 70 clear the gap
         self.assertTrue((dates[mask] <= start - pd.Timedelta(31, unit='D')).all())
 
 

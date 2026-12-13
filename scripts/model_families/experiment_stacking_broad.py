@@ -1,4 +1,3 @@
-"""Broaden the 神经网络与融合 stacking screen while keeping the original experiment and 增强逻辑回归 frozen."""
 import argparse
 import json
 
@@ -36,7 +35,7 @@ TOL = 1e-10
 
 
 def mirrored(rows):
-    """Swap only the pre-match inputs needed by 随机森林（31 特征） / 增强逻辑回归 family inference."""
+    """Swap only the pre-match inputs needed by random forest (31 features) / enhanced logistic regression family inference."""
     updates = {dst: rows[src] for a, b in TEAM_PAIRS+PAIRS for dst, src in ((a, b), (b, a))}
     updates.update({c: -rows[c] for c in DIFFERENCES+DIFF})
     return rows.assign(**updates)
@@ -220,11 +219,11 @@ def select():
     mask = np.ones(len(held), dtype=bool)
     recipe = select_recipes(candidates, y, mask)
     if {k: recipe[k] for k in pilot.BASES} != pilot.reference_settings():
-        raise ValueError('The locked 增强逻辑回归 or LightGBM recipe did not reproduce')
+        raise ValueError('The locked enhanced logistic regression or LightGBM recipe did not reproduce')
     meta = fit_metas(probabilities_at(candidates, recipe, mask), y)
     logistic_regression_enhanced_hash = json.loads((pilot.BASE/'retune/selection.json').read_text())['model_hashes'][pilot.NAMES['logistic_regression_enhanced']]
     if pilot.checksum(pilot.FILES['logistic_regression_enhanced']) != logistic_regression_enhanced_hash:
-        raise ValueError('增强逻辑回归 snapshot mismatch')
+        raise ValueError('Enhanced logistic regression snapshot mismatch')
     external_hash = pilot.checksum(external_trial.DB)
     if joblib.load(EXTERNAL_BUNDLE)['database_sha256'] != external_hash:
         raise ValueError('External-history snapshot mismatch')
@@ -232,7 +231,7 @@ def select():
     (OUT/'selection.json').write_text(json.dumps(dict(
         train_hash=manifest['files']['logistic_regression_enhanced/train.csv'], logistic_regression_enhanced_hash=logistic_regression_enhanced_hash, external_database_hash=external_hash,
         external_model_hash=pilot.checksum(EXTERNAL_BUNDLE), n_base_oof=len(held), n_forward=len(hm),
-        rules='Beat forward and scaled 增强逻辑回归 on pooled log loss and >=3/4 folds against each; choose only the lowest-loss passing candidate on train.',
+        rules='Beat forward and scaled enhanced logistic regression on pooled log loss and >=3/4 folds against each; choose only the lowest-loss passing candidate on train.',
         recipes=recipe, final_meta=meta, folds=audit, screen=results, finalist=finalist, test_evaluated=False),
         indent=2)+'\n', encoding='utf-8')
     save('train_forward', hm, predictions, fid[score], metrics)
@@ -285,7 +284,7 @@ def validate():
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Broaden the stacking screen while keeping the original experiment and models frozen.')
     parser.add_argument('stage', choices=['select','validate'])
     args = parser.parse_args()
     with threadpool_limits(limits=1):

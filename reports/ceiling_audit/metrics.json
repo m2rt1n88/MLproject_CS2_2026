@@ -187,7 +187,7 @@
           "upper": 0.6927951921202344,
           "admissible": true
         },
-        "synthetic_probability_source": "released 增强逻辑回归 log odds; deterministic from full 增强逻辑回归 inputs",
+        "synthetic_probability_source": "released enhanced logistic regression log odds; deterministic from full enhanced logistic regression inputs",
         "synthetic_check": [
           {
             "known_oracle_accuracy": 0.6499999999999999,
@@ -399,7 +399,7 @@
           "upper": 0.68792891346705,
           "admissible": true
         },
-        "synthetic_probability_source": "released 增强逻辑回归 log odds; deterministic from full 增强逻辑回归 inputs",
+        "synthetic_probability_source": "released enhanced logistic regression log odds; deterministic from full enhanced logistic regression inputs",
         "synthetic_check": [
           {
             "known_oracle_accuracy": 0.6499999999999999,
@@ -823,7 +823,7 @@
           "upper": 0.6854478949004812,
           "admissible": true
         },
-        "synthetic_probability_source": "released 增强逻辑回归 log odds; deterministic from full 增强逻辑回归 inputs",
+        "synthetic_probability_source": "released enhanced logistic regression log odds; deterministic from full enhanced logistic regression inputs",
         "synthetic_check": [
           {
             "known_oracle_accuracy": 0.6499999999999999,

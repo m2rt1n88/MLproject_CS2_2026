@@ -1,4 +1,3 @@
-"""Single independent external-history trial. No external weights, BO, ranks or target match result."""
 import argparse, sqlite3, json, hashlib, joblib
 from itertools import groupby
 from collections import defaultdict
@@ -46,7 +45,7 @@ def main(stage):
     for f,(i,j) in enumerate(folds,1):
         h=rows.iloc[j];m=train_model(xx.iloc[i],rows.iloc[i],'linear',.001);m['temperature']=1.15;t=prediction_table(h,probabilities(m,xx.iloc[j]),'external_history');t['covered']=feats.covered.iloc[j].to_numpy();t['fold']=f;tables.append(t);holds.append(h)
     if valid:
-        # Separate candidate for reproduction; do not overwrite the accepted 增强逻辑回归 model.
+        # Separate candidate for reproduction; do not overwrite the accepted enhanced logistic regression model.
         path=ROOT/'models/logistic_regression_enhanced/logistic_regression_enhanced_external_history_trial.joblib'; m.update(history_lag_days=7,source='csgopred.db / hltv',database_sha256=hashlib.sha256(DB.read_bytes()).hexdigest()); joblib.dump(m,path,compress=3); np.testing.assert_allclose(probabilities(joblib.load(path),xx.iloc[j]),tables[-1].p_team1.to_numpy(),rtol=0,atol=1e-12)
     tab=pd.concat(tables,ignore_index=True); held=pd.concat(holds,ignore_index=True); ref=pd.read_csv(ROOT/'reports/model_experiments/logistic_regression_enhanced_clean_v2/retune'/('logistic_regression_enhanced_clean_retuned_val.csv' if valid else 'train_oof.csv'))
     result=compare(held,tab[['match_id','y_true','p_team1','model']],ref); result['covered']=int(tab.covered.sum());result['passes']=bool(result['new']['acc']>result['old']['acc'] and result['new']['logloss']<result['old']['logloss']); print(result);tab.to_csv(OUT/f'external_{stage}.csv',index=False);(OUT/f'external_{stage}.json').write_text(json.dumps(result,indent=2))

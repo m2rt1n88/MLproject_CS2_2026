@@ -1,11 +1,3 @@
-"""生成 slides 用的三张图：消融瀑布、覆盖度-准确率、可靠性图。
-
-用法（项目根目录）：
-    python -B -m scripts.reporting.make_figures
-
-输出：reports/figures/{ablation,selective,reliability}.png（200 dpi）
-数据全部来自仓库内已冻结的产物，不重新训练、不重算预测。
-"""
 from __future__ import annotations
 
 import re
@@ -26,7 +18,6 @@ BLUE, ORANGE, GRAY = "#2b6cb0", "#c05621", "#8a8a8a"
 INK = "#1f2430"
 
 plt.rcParams.update({
-    "font.sans-serif": ["Microsoft YaHei", "SimHei"],
     "axes.unicode_minus": False,
     "font.size": 11,
     "axes.titlesize": 13,
@@ -53,14 +44,12 @@ def load_preds(stage: str) -> pd.DataFrame:
     return pd.read_csv(RELEASE / f"{stage}_test.csv")
 
 
-# ---------------------------------------------------------------- 图 1 消融
+# ---------------------------------------------------------------- figure 1: ablation
 def fig_ablation():
     df = pd.read_csv(ROOT / "reports/ablation/metrics.csv")
     d = df[df.config.str.startswith("drop_")].copy()
-    d["name"] = d.label.str.extract(r"「(.+?)」")[0]
-    d["ncol"] = d.label.str.extract(r"（(\d+) 列）")[0]
+    d["name"] = d.label.str.extract(r"drop '(.+?)'")[0]
     d = d.sort_values("d_val_logloss")
-    d = d[~d.name.isin(["Elo 差", "赛制/等级交互"]) | True]
 
     fig, ax = plt.subplots(figsize=(7.4, 4.0))
     y = np.arange(len(d))
@@ -76,19 +65,19 @@ def fig_ablation():
                 fontsize=9, color=INK)
     ax.axvline(0, color=INK, linewidth=1.0)
     ax.set_yticks(y)
-    ax.set_yticklabels([f"{n}（{c} 列）" for n, c in zip(d.name, d.ncol)])
-    ax.set_xlabel("删掉该组后 val log loss 的变化（正 = 这组有用）")
-    ax.set_title("特征消融：增益集中在「图论实力」与「阵容」", pad=10)
+    ax.set_yticklabels([f"{n} ({int(c)} columns)" for n, c in zip(d.name, d.n_cols)])
+    ax.set_xlabel("val log loss change after dropping the group (positive = the group helps)")
+    ax.set_title("Feature ablation: the gain concentrates in graph strength and roster", pad=10)
     ax.set_xlim(min(vals.min(), d.d_val_lo.min()) - 0.0018,
                 max(vals.max(), d.d_val_hi.max()) + 0.0018)
     style(ax)
-    ax.text(0.99, 0.02, "误差线 = 配对 bootstrap 95% CI", transform=ax.transAxes,
+    ax.text(0.99, 0.02, "error bar = paired bootstrap 95% CI", transform=ax.transAxes,
             ha="right", va="bottom", fontsize=8.5, color=GRAY)
     fig.savefig(FIG / "ablation.png")
     plt.close(fig)
 
 
-# ------------------------------------------------------- 图 2 覆盖度-准确率
+# ------------------------------------------------------- figure 2: coverage against accuracy
 def coverage_curve(p, y, grid):
     conf = np.abs(p - .5)
     order = np.argsort(-conf)
@@ -105,13 +94,13 @@ def fig_selective():
     fig, ax = plt.subplots(figsize=(7.4, 4.2))
     series = {}
     labels = {}
-    for stage, name, color, lw in (("random_forest_31", "随机森林（31 特征）", GRAY, 1.8),
-                                   ("logistic_regression_enhanced", "增强逻辑回归", BLUE, 2.6)):
+    for stage, name, color, lw in (("random_forest_31", "random forest (31 features)", GRAY, 1.8),
+                                   ("logistic_regression_enhanced", "enhanced logistic regression", BLUE, 2.6)):
         d = load_preds(stage)
         p, y = d.p_team1.to_numpy(), d.y_true.to_numpy()
         acc = coverage_curve(p, y, grid)
         series[stage] = (p, y)
-        labels[stage] = f"{name}（全场 {acc[-1]:.2%}）"
+        labels[stage] = f"{name} ({acc[-1]:.2%} full field)"
         ax.plot(grid * 100, acc * 100, color=color, linewidth=lw, label=labels[stage])
         ax.plot(100, acc[-1] * 100, "o", color=color, markersize=5, zorder=4)
 
@@ -124,16 +113,16 @@ def fig_selective():
     cov, a = m.mean(), ((p[m] > .5) == y[m]).mean()
     ax.plot(cov * 100, a * 100, "o", color=ORANGE, markersize=8, zorder=5,
             markeredgecolor="white", markeredgewidth=1.2)
-    ax.annotate(f"覆盖率 {cov:.1%} 时 {a:.2%}\n把握度 |p−0.5| ≥ 0.10",
+    ax.annotate(f"{a:.2%} at {cov:.1%} coverage\nconfidence |p-0.5| >= 0.10",
                 xy=(cov * 100, a * 100), xytext=(cov * 100 + 22, a * 100 - 11),
                 fontsize=9.5, color=INK, ha="left",
                 arrowprops=dict(arrowstyle="->", color=ORANGE, lw=1.2,
                                 connectionstyle="arc3,rad=-0.15"))
 
     ax.invert_xaxis()
-    ax.set_xlabel("覆盖率（只保留最有把握的场次），%")
-    ax.set_ylabel("子集准确率，%")
-    ax.set_title("选择性预测：放弃没把握的场次，准确率随之上升", pad=10)
+    ax.set_xlabel("coverage (most confident matches only), %")
+    ax.set_ylabel("subset accuracy, %")
+    ax.set_title("Selective prediction: abstaining raises accuracy on the rest", pad=10)
     ax.set_xlim(102, 8)
     ax.set_ylim(55, 92)
     ax.legend(loc="lower right", frameon=False, fontsize=9.5)
@@ -143,7 +132,7 @@ def fig_selective():
     plt.close(fig)
 
 
-# ------------------------------------------------------------ 图 3 可靠性
+# ------------------------------------------------------------ figure 3: reliability
 def reliability(p, y, bins=10):
     edges = np.linspace(0, 1, bins + 1)
     b = np.clip(np.digitize(p, edges) - 1, 0, bins - 1)
@@ -158,17 +147,17 @@ def reliability(p, y, bins=10):
 def fig_reliability():
     fig, (ax, axh) = plt.subplots(
         2, 1, figsize=(7.0, 4.8), gridspec_kw={"height_ratios": [4, 1], "hspace": 0.08}, sharex=True)
-    ax.plot([0, 1], [0, 1], color=GRAY, linestyle="--", linewidth=1.2, label="完美校准")
-    for stage, name, color, mk in (("random_forest_31", "随机森林（31 特征）", GRAY, "s"),
-                                   ("logistic_regression_enhanced", "增强逻辑回归", BLUE, "o")):
+    ax.plot([0, 1], [0, 1], color=GRAY, linestyle="--", linewidth=1.2, label="perfect calibration")
+    for stage, name, color, mk in (("random_forest_31", "random forest (31 features)", GRAY, "s"),
+                                   ("logistic_regression_enhanced", "enhanced logistic regression", BLUE, "o")):
         d = load_preds(stage)
         p, y = d.p_team1.to_numpy(), d.y_true.to_numpy()
         r = reliability(p, y)
         ax.plot(r[:, 0], r[:, 1], color=color, linewidth=1.8, label=name, alpha=0.95)
         ax.scatter(r[:, 0], r[:, 1], s=25 + r[:, 2] * 0.25, color=color, marker=mk,
                    edgecolor="white", linewidth=0.7, zorder=4, alpha=0.95)
-    ax.set_ylabel("实际胜率")
-    ax.set_title("可靠性：模型说 70% 时，实际真的赢 70% 吗（测试集 2,159 场）", pad=10)
+    ax.set_ylabel("observed win rate")
+    ax.set_title("Reliability on the 2,159-match test split", pad=10)
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.legend(loc="upper left", frameon=False, fontsize=9.5)
@@ -178,8 +167,8 @@ def fig_reliability():
     d = load_preds("logistic_regression_enhanced")
     p = d.p_team1.to_numpy()
     axh.hist(p, bins=np.linspace(0, 1, 21), color=BLUE, alpha=0.35)
-    axh.set_ylabel("场次", fontsize=9)
-    axh.set_xlabel("模型给出的概率")
+    axh.set_ylabel("matches", fontsize=9)
+    axh.set_xlabel("predicted probability")
     axh.tick_params(labelsize=9)
     style(axh)
     axh.grid(axis="y", color="#f0f0f0", linewidth=0.7)

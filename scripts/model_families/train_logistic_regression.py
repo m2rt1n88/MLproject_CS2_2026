@@ -1,4 +1,3 @@
-"""增强逻辑回归: forward CV; matched P0/P1 LightGBM, regularized Bradley-Terry and ablations."""
 import json
 import platform
 from pathlib import Path

@@ -1,4 +1,3 @@
-"""Train-only retuning of clean 增强逻辑回归; separate select and validate stages. No test data."""
 import argparse
 import hashlib
 import json

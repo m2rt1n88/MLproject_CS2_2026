@@ -1,4 +1,3 @@
-"""从冻结的 v9 数据重建 clean_v2 比赛、地图及训练特征表；保留原始快照。"""
 from collections import defaultdict
 import json
 from pathlib import Path
@@ -39,7 +38,7 @@ def clean(df, tiers):
     df=df.copy(); df['date']=pd.to_datetime(df.datetime,utc=True).dt.tz_localize(None)
     base_cols=['match_id','date','team1','team2','team1_id','team2_id','tournament','bestOf','score1_match','score2_match',*IDS]
     agg=df.loc[df.is_total,base_cols].copy()
-    # 同场汇总记录的赛果互相矛盾时，不能随便选一条。
+    # When summary rows for the same match contradict each other, one of them cannot simply be picked.
     if (agg.groupby('match_id')[['score1_match','score2_match','bestOf']].nunique(dropna=False)>1).any().any():
         raise ValueError('Conflicting aggregate records')
     m=agg.drop_duplicates('match_id').rename(columns={'score1_match':'score1','score2_match':'score2','bestOf':'bo_reported'})
@@ -52,7 +51,7 @@ def clean(df, tiers):
     for side, cols in enumerate(SLOTS,1):
         m.loc[m[f'team{side}_repeat'] | m.roster_cross,cols]=np.nan
     m=split_matches(m)
-    # 原始赛制没有可核验的赛前发布时间，只留作质检；不能用终场比分倒推赛制。
+    # The raw format has no verifiable pre-match publication time, so it is kept for QA only and never back-filled from the final score.
     m['bo']=np.nan
     r=df[~df.is_total & df.match_id.isin(m.match_id)].dropna(subset=['map_name','score1_game','score2_game']).copy()
     r=r[r.score1_game.ne(r.score2_game) & r.score1_game.ge(0) & r.score2_game.ge(0)].copy()

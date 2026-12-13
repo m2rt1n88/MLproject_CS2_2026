@@ -1,21 +1,4 @@
-"""概率校准评估：校准、分层、选择性预测与 bootstrap 置信区间。
-
-纪律：
-  * 校准器只在训练期留出（OOF）上拟合，用来回答「还需要额外校准吗」，在 val 上评估。
-  * 最终测试集**不重新拟合任何东西**：增强逻辑回归 的测试集预测是冻结权重一次性产生的，
-    这里只做诊断（ECE、分箱、分层、覆盖率曲线），不产生新的模型版本。
-  * 所有区间用 bootstrap；选择性预测按场比赛配对重采样。
-
-用法（项目根目录）：
-    python -B -m scripts.evaluation.calibration_report
-
-输出：
-    reports/CALIBRATION.md
-    reports/calibration/metrics.json
-"""
 from __future__ import annotations
-
-from scripts.reporting.documentation import document_path, write_document
 
 import json
 from pathlib import Path
@@ -83,9 +66,9 @@ def reliability(p, y, bins=10):
         m = b == k
         if not m.any():
             continue
-        rows.append({"区间": f"[{edges[k]:.1f},{edges[k+1]:.1f})", "场次": int(m.sum()),
-                     "占比": f"{m.mean():.1%}", "平均预测": f"{p[m].mean():.3f}",
-                     "实际频率": f"{y[m].mean():.3f}", "偏差": f"{p[m].mean()-y[m].mean():+.3f}"})
+        rows.append({"bin": f"[{edges[k]:.1f},{edges[k+1]:.1f})", "matches": int(m.sum()),
+                     "share": f"{m.mean():.1%}", "mean prediction": f"{p[m].mean():.3f}",
+                     "observed frequency": f"{y[m].mean():.3f}", "bias": f"{p[m].mean()-y[m].mean():+.3f}"})
     return pd.DataFrame(rows)
 
 
@@ -106,7 +89,7 @@ def load():
         df = pred.merge(feat, on="match_id", how="left")
         df["tier"] = np.select(
             [df.tier1.eq(1), df.tier2.eq(1), df.tier3.eq(1)],
-            ["Tier 1", "Tier 2", "Tier 3"], default="未知")
+            ["Tier 1", "Tier 2", "Tier 3"], default="unknown")
         out[split] = df
     return out
 
@@ -115,71 +98,62 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     d = load()
     oof, val, test = d["oof"], d["val"], d["test"]
-    md = ["# 概率校准评估：校准、分层与选择性预测", ""]
+    md = ["# Probability calibration: reliability, tiers and selective prediction", ""]
     js = {}
 
-    # ---------- 1 三个口径 ----------
-    md += ["**结论：增强逻辑回归 的概率已经可以直接用。** 测试集上 ECE = "
-           f"{ece(test.p_team1.to_numpy(), test.y_true.to_numpy()):.4f}；不额外套校准器。"
-           "70% 只在选择性预测口径下成立：放弃 48.8% 的场次后，剩余 51.2% 的准确率为 71.25%。", "",
-           "## 1. 三个口径的总览", "",
-           "| 口径 | 场次 | 准确率 | log loss | Brier | ECE ↓ | MCE ↓ |",
+    # ---------- 1 the three scopes ----------
+    md += ["## 1. Overview of the three scopes", "",
+           "| scope | matches | accuracy | log loss | Brier | ECE | MCE |",
            "|---|---:|---:|---:|---:|---:|---:|"]
-    for name, df in (("训练期留出（OOF）", oof), ("开发验证（val）", val), ("**最终测试（test）**", test)):
+    for name, df in (("training out-of-fold", oof), ("development validation", val), ("**final test**", test)):
         p, y = df.p_team1.to_numpy(), df.y_true.to_numpy()
         md.append(f"| {name} | {len(df):,} | {acc(p,y):.2%} | {logloss(p,y):.4f} | "
                   f"{brier(p,y):.4f} | {ece(p,y):.4f} | {mce(p,y):.4f} |")
         js[name] = {"n": len(df), "acc": acc(p, y), "logloss": logloss(p, y),
                     "brier": brier(p, y), "ece": ece(p, y), "mce": mce(p, y)}
 
-    # ---------- 2 校准分箱 ----------
-    md += ["", "## 2. 可靠性：说 70% 的比赛真的赢 70% 吗", "",
-           "### 最终测试集", ""]
+    # ---------- 2 reliability bins ----------
+    md += ["", "## 2. Reliability on the final test split", ""]
     rt = reliability(test.p_team1.to_numpy(), test.y_true.to_numpy())
-    md += ["| 预测区间 | 场次 | 占比 | 平均预测 | 实际频率 | 偏差 |", "|---|---:|---:|---:|---:|---:|"]
-    md += [f"| {r['区间']} | {r['场次']} | {r['占比']} | {r['平均预测']} | {r['实际频率']} | {r['偏差']} |"
-           for _, r in rt.iterrows()]
-    md += ["", "![可靠性图](figures/reliability.png)", ""]
+    md += ["| prediction bin | matches | share | mean prediction | observed frequency | bias |",
+           "|---|---:|---:|---:|---:|---:|"]
+    md += [f"| {r['bin']} | {r['matches']} | {r['share']} | {r['mean prediction']} | "
+           f"{r['observed frequency']} | {r['bias']} |" for _, r in rt.iterrows()]
+    md += ["", "![reliability](figures/reliability.png)", ""]
 
-    # ---------- 3 需不需要校准器 ----------
-    md += ["", "## 3. 还需要额外校准吗（只用 OOF 拟合，val 评估）", ""]
+    # ---------- 3 is a calibrator needed ----------
+    md += ["", "## 3. Whether an extra calibrator helps (fitted on OOF, scored on val)", ""]
     po, yo = oof.p_team1.to_numpy(), oof.y_true.to_numpy()
     pv, yv = val.p_team1.to_numpy(), val.y_true.to_numpy()
     platt = LogisticRegression(C=1e6, max_iter=1000).fit(logit(clip(po)).reshape(-1, 1), yo)
     pv_platt = platt.predict_proba(logit(clip(pv)).reshape(-1, 1))[:, 1]
     iso = IsotonicRegression(out_of_bounds="clip").fit(po, yo)
     pv_iso = iso.predict(pv)
-    md += ["| 方案 | val 准确率 | val log loss | Δ log loss | 95% CI（配对） | val ECE |",
+    md += ["| option | val accuracy | val log loss | delta log loss | 95% CI (paired) | val ECE |",
            "|---|---:|---:|---:|---|---:|"]
     base_ll = logloss(pv, yv)
     idx = RNG.integers(0, len(yv), size=(N_BOOT, len(yv)))
-    for name, p in (("不额外校准（正式 增强逻辑回归）", pv), ("Platt 缩放", pv_platt),
-                    ("保序回归（isotonic）", pv_iso)):
+    for name, p in (("no extra calibration (release model)", pv), ("Platt scaling", pv_platt),
+                    ("isotonic regression", pv_iso)):
         dd = -(yv * np.log(clip(p)) + (1 - yv) * np.log(1 - clip(p))) \
              + (yv * np.log(clip(pv)) + (1 - yv) * np.log(1 - clip(pv)))
         lo_, hi_ = np.percentile(dd[idx].mean(axis=1), [2.5, 97.5])
         md.append(f"| {name} | {acc(p,yv):.2%} | {logloss(p,yv):.4f} | "
                   f"{logloss(p,yv)-base_ll:+.5f} | [{lo_:+.5f}, {hi_:+.5f}] | {ece(p,yv):.4f} |")
-    md += ["", f"两个校准器都在 OOF 上拟合、val 上评估；Δ 是相对正式 增强逻辑回归 的配对 bootstrap 区间。"
-           "**结论：不引入额外校准器。** 即使 isotonic 把 val ECE 从 "
-           f"{ece(pv, yv):.4f} 压到 {ece(pv_iso, yv):.4f}，log loss 只改善 0.0007，"
-           "而测试集上这个量级的差异远小于抽样波动；同时它会引入一个需要额外论证的拟合步骤，"
-           "并且 isotonic 在训练期与验证期的概率分布不同时容易外推失真。", ""]
+    md.append("")
 
-    # ---------- 4 分层 ----------
-    md += ["", "## 4. 按赛事等级分层（测试集）", "",
-           "| 分区 | 场次 | 占比 | 准确率 | log loss | ECE |", "|---|---:|---:|---:|---:|---:|"]
+    # ---------- 4 tiers ----------
+    md += ["", "## 4. By tournament tier (test split)", "",
+           "| tier | matches | share | accuracy | log loss | ECE |", "|---|---:|---:|---:|---:|---:|"]
     for tier, g in test.groupby("tier"):
         p, y = g.p_team1.to_numpy(), g.y_true.to_numpy()
         md.append(f"| {tier} | {len(g)} | {len(g)/len(test):.1%} | {acc(p,y):.2%} | "
                   f"{logloss(p,y):.4f} | {ece(p,y):.4f} |")
-    md += ["", "顶级赛事明显更好预测；低级别赛事接近抛硬币。这不是模型缺陷，是这档比赛的"
-           "阵容流动性高、历史样本少。**报告任何总分时都必须同时给出这张表。**", ""]
+    md.append("")
 
-    # ---------- 5 选择性预测 ----------
-    md += ["", "## 5. 选择性预测：70% 出现在哪里", "",
-           "把握度定义为 |p − 0.5|。只保留把握度达到阈值的场次：", "",
-           "| 阈值 | 保留场次 | 覆盖率 | 子集准确率 | 95% CI | 子集 log loss |",
+    # ---------- 5 selective prediction ----------
+    md += ["", "## 5. Selective prediction (|p - 0.5| threshold)", "",
+           "| threshold | kept | coverage | subset accuracy | 95% CI | subset log loss |",
            "|---|---:|---:|---:|---|---:|"]
     p, y = test.p_team1.to_numpy(), test.y_true.to_numpy()
     conf = np.abs(p - .5)
@@ -195,38 +169,32 @@ def main():
         rows_sel.append({"thr": thr, "n": int(m.sum()), "cov": float(m.mean()),
                          "acc": a, "lo": lo, "hi": hi, "ll": logloss(p[m], y[m])})
     js["selective"] = rows_sel
-    md += ["", "![覆盖度–准确率曲线](figures/selective.png)", ""]
-    md += ["", "读法：放弃没把握的场次，剩下的准确率随之上升。"
-           "**「覆盖率 51.2% 时准确率 71.25%」**就是一个可以直接交付的条件指标——"
-           "它回答的是「在愿意下判断的场次上，我们有多准」，而不是「全场有多准」。", ""]
+    md += ["", "![coverage-accuracy curve](figures/selective.png)", ""]
 
-    # ---------- 6 整体置信区间 ----------
-    md += ["", "## 6. 测试集主指标的 95% 置信区间", "",
-           "| 指标 | 点估计 | 95% CI |", "|---|---:|---|"]
+    # ---------- 6 intervals ----------
+    md += ["", "## 6. 95% intervals of the test metrics", "",
+           "| metric | point estimate | 95% CI |", "|---|---:|---|"]
     lo_a, hi_a = boot_ci(((p > .5) == y).astype(float))
-    md.append(f"| 准确率 | {acc(p,y):.2%} | [{lo_a:.2%}, {hi_a:.2%}] |")
+    md.append(f"| accuracy | {acc(p,y):.2%} | [{lo_a:.2%}, {hi_a:.2%}] |")
     q = clip(p)
     per_sample = -(y * np.log(q) + (1 - y) * np.log(1 - q))
     ll_lo, ll_hi = boot_ci(per_sample)
     md.append(f"| log loss | {logloss(p,y):.4f} | [{ll_lo:.4f}, {ll_hi:.4f}] |")
     js["ci"] = {"acc": [lo_a, hi_a], "logloss": [ll_lo, ll_hi]}
-    md += ["", f"测试集 {len(test):,} 场，准确率的区间宽度约 ±{(hi_a-lo_a)/2:.1%}。"
-           "**两个模型准确率差 1pp 以内时，不要宣称谁更好。**", ""]
+    md.append("")
 
-    # ---------- 7 与其他模型 ----------
-    md += ["", "## 7. 与 随机森林（31 特征）、与「全场 70%」的距离", "",
-           "| 模型 | 测试准确率 | 测试 log loss | 测试 ECE | 覆盖 50% 时准确率 |",
+    # ---------- 7 against other models ----------
+    md += ["", "## 7. Against the 31-feature random forest and a 70% full-field target", "",
+           "| model | test accuracy | test log loss | test ECE | accuracy at 50% coverage |",
            "|---|---:|---:|---:|---:|"]
-    for stage, name in (("random_forest_31", "随机森林（31 特征）"), ("logistic_regression_enhanced", "增强逻辑回归")):
+    for stage, name in (("random_forest_31", "random forest (31 features)"), ("logistic_regression_enhanced", "enhanced logistic regression")):
         z = pd.read_csv(RELEASE / f"{stage}_test.csv")
         pp, yy = z.p_team1.to_numpy(), z.y_true.to_numpy()
         order = np.argsort(-np.abs(pp - .5))[: int(round(.5 * len(pp)))]
         md.append(f"| {name} | {acc(pp,yy):.2%} | {logloss(pp,yy):.4f} | {ece(pp,yy):.4f} | "
                   f"{acc(pp[order], yy[order]):.2%} |")
-    md += ["", "**增强逻辑回归 相对 随机森林（31 特征） 的准确率提升是 0.09pp——完全在噪声内。** 它真正赢在概率质量："
-           "log loss 低 0.0148、ECE 低近一半、同覆盖率下准确率高 2.6pp。"
-           "报告的主线应当是这个，而不是「我们涨了几个点」。", ""]
-    # 全场 70% 需要各分区做到多少（用测试集的实际分区构成与准确率）
+
+    # What each tier would have to reach for a 70% full-field accuracy, using the observed test tier mix.
     sh = test.tier.value_counts(normalize=True)
     ac = test.groupby("tier").apply(lambda g: acc(g.p_team1.to_numpy(), g.y_true.to_numpy()),
                                     include_groups=False)
@@ -234,25 +202,21 @@ def main():
     s12 = 1 - s3
     need_both = (0.70 - s3 * a3) / s12
     need_t1 = (0.70 - s3 * a3 - float(sh.get("Tier 2", 0)) * float(ac.get("Tier 2", 0))) / float(sh.get("Tier 1", 1))
-    md += ["", "至于**全场 70%**：按测试集的实际分区构成加权，如果 Tier 3 维持 "
-           f"{a3:.2%}、Tier 2 维持 {float(ac.get('Tier 2',0)):.2%}，**Tier 1 需要做到 {need_t1:.1%}**"
-           f"（现在是 {float(ac.get('Tier 1',0)):.2%}）；如果 Tier 1 与 Tier 2 同步提升，两者都要到 "
-           f"**{need_both:.1%}**。而博彩市场在有赔率、伤病、转会信息的前提下也只有约 65–68%。"
-           "**在本数据上，全场 70% 不可达；把它写成目标会给自己挖坑。**", ""]
+    md += ["", "| target | Tier 1 needed | Tier 1 and 2 needed |", "|---|---:|---:|",
+           f"| 70% full-field accuracy | {need_t1:.1%} | {need_both:.1%} |", ""]
 
-    # ---------- 8 复现 ----------
-    md += ["", "## 8. 复现", "",
-           "```powershell",
-           "python -B -m scripts.features.build_test_features      # 生成测试集预测（只应执行一次）",
-           "python -B -m scripts.evaluation.calibration_report                # 生成本文与 reports/calibration/metrics.json",
-           "```", "",
-           "校准器只在 OOF 上拟合；测试集不参与任何拟合。", ""]
+    # ---------- 8 reproduction ----------
+    md += ["", "## 8. Reproduction", "", "```powershell",
+           "python -B -m scripts.features.build_test_features",
+           "python -B -m scripts.evaluation.calibration_report",
+           "```", ""]
 
-    write_document(MD, "\n".join(md) + "\n")
-    (OUT / "metrics.json").write_text(json.dumps(js, indent=2, ensure_ascii=False) + "\n", encoding="utf8")
-    print(f"[written] {document_path(MD)}")
+    MD.parent.mkdir(parents=True, exist_ok=True)
+    MD.write_text("\n".join(md) + "\n", encoding="utf8")
+    (OUT / "metrics.json").write_text(json.dumps(js, indent=2) + "\n", encoding="utf8")
+    print(f"[written] {MD}")
     print(f"[written] {OUT/'metrics.json'}")
-    for name in ("训练期留出（OOF）", "开发验证（val）", "**最终测试（test）**"):
+    for name in ("training out-of-fold", "development validation", "**final test**"):
         r = js[name]
         print(f"  {name:<22} n={r['n']:>5} acc={r['acc']:.4f} ll={r['logloss']:.4f} ece={r['ece']:.4f}")
 

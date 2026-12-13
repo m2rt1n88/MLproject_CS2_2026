@@ -1,5 +1,3 @@
-"""MLP 的接口与对称性检查：不读真实数据，用合成特征走一遍 fit/predict。"""
-
 import unittest
 
 import numpy as np
@@ -11,7 +9,7 @@ from scripts.features.team_and_opponent_strength import EXTRA
 from scripts.training.train_release_models import design
 from scripts.training.train_mlp import CANDIDATES, NAME, fit, predict, proba
 
-SMALL = dict(key='test', label='测试用', hidden_layer_sizes=(8,), alpha=0.1, weighted=True)
+SMALL = dict(key='test', label='test config', hidden_layer_sizes=(8,), alpha=0.1, weighted=True)
 
 
 def fake_rows(n=160, seed=0):
@@ -36,7 +34,7 @@ class DesignTests(unittest.TestCase):
         x = design(rows)
         self.assertEqual(len(x.columns), 41)
         self.assertTrue(np.isfinite(x.to_numpy(float)).all())
-        # 交换两队：差值列变号，原始计数列互换（design 用它们算 log_experience）
+        # Swapping sides negates difference columns and swaps raw count columns (design uses them for log_experience)
         swap = rows.assign(**{c: -rows[c] for c in DIFFERENCES + DIFF + EXTRA})
         swap["team1_prior_matches"], swap["team2_prior_matches"] = (
             rows.team2_prior_matches.to_numpy(), rows.team1_prior_matches.to_numpy())
@@ -63,7 +61,7 @@ class MLPTests(unittest.TestCase):
         p = predict(self.bundle, self.rows)
         self.assertTrue(np.isfinite(p).all())
         self.assertTrue(((p >= 0) & (p <= 1)).all())
-        # 交换两队：特征变号，概率必须互补
+        # Swapping sides negates the features, so the probabilities must be complementary
         mirrored = proba(self.bundle, -self.x)
         np.testing.assert_allclose(p + mirrored, 1.0, atol=1e-12)
 

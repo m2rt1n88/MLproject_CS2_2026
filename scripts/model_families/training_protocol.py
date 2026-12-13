@@ -1,5 +1,3 @@
-"""Shared v9 data, chronological split, augmentation and prediction contracts."""
-
 import hashlib
 import json
 from pathlib import Path
@@ -78,11 +76,7 @@ def augment_training(
 
 
 def chronological_folds(frame: pd.DataFrame, n_splits: int = 5, gap_days: int = 30):
-    """Expanding folds with a calendar-day embargo, returning positional indices.
-
-    Call on original training rows, then augment only each fold training side.
-    Unlike sklearn TimeSeriesSplit.gap, gap_days counts days, not match rows.
-    """
+    """Expanding folds with a calendar-day embargo, returning positional indices."""
     if n_splits < 1 or gap_days < 0:
         raise ValueError("Invalid fold count or time gap")
     if not frame["split"].eq("train").all() or frame["match_id"].duplicated().any():

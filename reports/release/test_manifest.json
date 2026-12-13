@@ -5,5 +5,5 @@
     "2026-04-01 11:00:00",
     "2026-10-31 20:45:00"
   ],
-  "note": "\u7279\u5f81\u7531\u5168\u90e8\u6bd4\u8d5b\u5728\u7ebf\u91cd\u5efa\u540e\u5207\u7247\uff1btrain/val \u90e8\u5206\u4e0e\u5df2\u53d1\u5e03\u7248\u672c\u9010\u5217\u4e00\u81f4\u3002"
+  "note": "Features are rebuilt online over all matches and then sliced; the train/val part matches the released snapshot column by column."
 }

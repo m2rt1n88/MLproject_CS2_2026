@@ -1,10 +1,3 @@
-"""Generate the common pre-match P0 features and train-only mirrored rows.
-
-History is updated after each UTC day, since match end times are unavailable.
-Earlier validation/test outcomes become history only on subsequent days;
-no fitted model parameters are updated. No test metrics are computed here.
-"""
-
 from bisect import bisect_left
 from collections import defaultdict, deque
 import json

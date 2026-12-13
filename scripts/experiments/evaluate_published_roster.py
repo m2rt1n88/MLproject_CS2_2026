@@ -1,8 +1,3 @@
-"""Evaluate timestamped monthly roster proxies without reading the target match's lineup.
-
-Needs data/reference/valve_global_monthly/ (Valve monthly ranking snapshots), which is not
-shipped with the project; re-download it before rerunning this experiment.
-"""
 import argparse
 from collections import defaultdict, deque
 import json
@@ -273,6 +268,6 @@ def main(out):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Evaluate timestamped monthly roster proxies without reading the target lineup.')
     parser.add_argument('--out', type=Path, default=OUT)
     main(parser.parse_args().out)

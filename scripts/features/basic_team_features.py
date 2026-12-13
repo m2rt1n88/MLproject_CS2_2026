@@ -1,5 +1,3 @@
-"""根据更早比赛日的记录，为双方生成 Elo、近期战绩和休息天数等基础特征。"""
-
 from bisect import bisect_left
 from collections import defaultdict, deque
 
@@ -31,7 +29,7 @@ def build_features(matches: pd.DataFrame, maps: pd.DataFrame | None = None) -> p
     recent = defaultdict(lambda: deque(maxlen=10))
     streaks = defaultdict(int)
     rows = []
-    # 各张地图分别维护 Elo；赛前只汇总历史地图，不看本场选图。
+    # Per-map Elo is tracked separately; pre-match features only aggregate past maps, never this match's picks.
     map_ratings = defaultdict(dict)
     maps_by_match = defaultdict(list)
     if maps is not None:
@@ -91,7 +89,7 @@ def build_features(matches: pd.DataFrame, maps: pd.DataFrame | None = None) -> p
                 map_deltas[b, name] -= change
             pending.append((a, b, int(match.team1_won), expected, left["elo"], right["elo"]))
 
-        # 同一天的比赛先全部生成特征，再用当天赛果更新历史。
+        # Features for the whole day are emitted first; history updates from that day's results afterwards.
         for (team, name), delta in map_deltas.items():
             map_ratings[team][name] = (decayed_map_rating(team, name, day) + delta, day)
         daily_base = {}

@@ -1,5 +1,3 @@
-"""Evaluate fixed 60% fallback policies on saved, chronological CS2 predictions."""
-
 import argparse
 import json
 from pathlib import Path
@@ -121,6 +119,6 @@ def main(out):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Evaluate fixed 60% fallback policies on saved chronological predictions.')
     parser.add_argument('--out', type=Path, default=OUT)
     main(parser.parse_args().out)

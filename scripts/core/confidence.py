@@ -1,4 +1,3 @@
-"""Shared abstention policy: keep probabilities, suppress uncertain winner decisions."""
 import numpy as np
 import pandas as pd
 

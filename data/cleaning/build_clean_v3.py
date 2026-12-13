@@ -1,9 +1,3 @@
-"""Auditable v9 cleaning into clean_v3; never overwrite clean_v2 or fit a model.
-
-Run: python -B -m data.cleaning.build_clean_v3
-Use --tables-only to omit chronological train/validation feature rebuilding.
-All quality flags describe observed data quality, not pre-match predictors.
-"""
 from __future__ import annotations
 
 import argparse
@@ -110,7 +104,6 @@ def refine(raw, tiers):
                 blank(first, slots, 'conflicting_duplicate_aggregate_roster', side)
             elif len(rosters[most]) > len(rosters[0]):
                 # A superset is observed in another duplicate of this same match.
-                # Never reconstruct a roster from other dates or team identity.
                 for col, value in zip(slots, values[most]):
                     previous = d.at[first, col]
                     if pd.notna(value) and (pd.isna(previous) or previous != value):
@@ -409,7 +402,7 @@ def verify():
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Auditable v9 cleaning into clean_v3; never overwrite clean_v2 or fit a model.')
     parser.add_argument('--tables-only', action='store_true')
     parser.add_argument('--verify', action='store_true')
     args = parser.parse_args()

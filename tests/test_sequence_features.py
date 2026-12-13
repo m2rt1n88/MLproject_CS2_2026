@@ -1,5 +1,3 @@
-"""序列特征的防泄漏检查：只用合成比赛，不读真实数据。"""
-
 import unittest
 
 import numpy as np
@@ -11,7 +9,7 @@ TEAMS = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot']
 
 
 def fake_matches(n_days=40, per_day=3, seed=0):
-    """每天 per_day 场、同一天可能有同一支队打两场，用来检验同日不可见。"""
+    """per_day matches per day; a team may play twice in one day, so same-day invisibility is exercised."""
     rng = np.random.default_rng(seed)
     rows, mid = [], 1000
     for d in range(n_days):
@@ -40,7 +38,7 @@ class SequenceTests(unittest.TestCase):
         self.assertEqual(self.d['seq'].shape, (n, 2, 6, len(STEP_FEATURES)))
         self.assertTrue((self.d['team1'] == self.m.team1.str.lower().to_numpy()).all())
         self.assertTrue(np.isfinite(self.d['seq']).all())
-        # 左对齐：前 length 格有效，其余为零
+        # Left aligned: the first `length` steps are valid, the rest are zero
         for L, mk, s in zip(self.d['length'].ravel(), self.d['mask'].reshape(-1, 6), self.d['seq'].reshape(-1, 6, len(STEP_FEATURES))):
             self.assertTrue(mk[:L].all() and not mk[L:].any())
             self.assertTrue((s[L:] == 0).all())
@@ -48,11 +46,11 @@ class SequenceTests(unittest.TestCase):
     def test_history_strictly_earlier_day(self):
         gap = self.d['gap'][self.d['mask']]
         self.assertGreaterEqual(gap.min(), 1)
-        # 逐步还原历史那场的比赛日，必须严格早于当前比赛日
+        # Reconstructed history days must be strictly earlier than the current match day
         day = pd.to_datetime(self.d['day']).to_numpy()
         hist_day = day[:, None, None] - self.d['gap'].astype('timedelta64[D]')
         self.assertTrue((hist_day[self.d['mask']] < np.repeat(day, 12).reshape(-1, 2, 6)[self.d['mask']]).all())
-        # 第一个比赛日没有任何历史
+        # The first match day has no history at all
         first = day == day.min()
         self.assertFalse(self.d['mask'][first].any())
 
@@ -70,7 +68,7 @@ class SequenceTests(unittest.TestCase):
         logistic_regression_enhanced.loc[target, 'team1_won'] = 1 - logistic_regression_enhanced.loc[target, 'team1_won']
         logistic_regression_enhanced.loc[target, ['score1', 'score2']] = logistic_regression_enhanced.loc[target, ['score2', 'score1']].to_numpy()
         changed = build_sequences(logistic_regression_enhanced, n_steps=6, k=32)
-        # 当天及之前（含同日其他比赛）不变；之后应当有变化，说明测试确实生效
+        # Unchanged up to and including that day (other same-day matches included); later days must move, which is what proves the check bites
         keep = self.compare_until(changed, day, inclusive=True)
         self.assertFalse(np.array_equal(self.d['seq'][~keep], changed['seq'][~keep]))
 

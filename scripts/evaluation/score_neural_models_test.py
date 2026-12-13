@@ -1,16 +1,3 @@
-"""神经网络与融合 最终测试：用锁定的孪生 LSTM 与融合方案给测试期打分，只评一次。
-
-分两步，先产出预测并做全部检查，再计算指标：
-    python -B -m scripts.evaluation.score_neural_models_test predict    # 重建测试期特征、打分、泄漏抽查，不算指标
-    python -B -m scripts.evaluation.score_neural_models_test evaluate   # 核对哈希后计算指标，写 reports/neural_models/TEST.md
-
-纪律：
-  * 融合配方来自已提交的 reports/neural_models/stacking_selection.json，这里不拟合任何参数。
-  * 测试期特征按 build_test_features 的方式用全部比赛在线重建，train/val 部分必须与发布版逐列一致；
-    重算的 增强逻辑回归 测试概率必须与 reports/release/logistic_regression_enhanced_test.csv 一致，否则拒绝继续。
-  * LSTM 序列只用严格更早的比赛日：抽查若干测试日，截断到当天并翻转当天赛果，预测必须逐位不变。
-  * evaluate 只能运行一次；再次运行需要 --force，并会在报告里留下记录。
-"""
 from __future__ import annotations
 
 import argparse
@@ -46,7 +33,7 @@ def file_sha(path) -> str:
 
 
 def test_rows() -> pd.DataFrame:
-    """与 build_test_features 相同：全部比赛在线重建特征，再切出测试期。"""
+    """Same as build_test_features: rebuild all features online, then slice out the test period."""
     verify_snapshot()
     m, maps, raw_maps, _ = clean(pd.read_csv(RAW / 'cs2_all_tiers_games.csv', low_memory=False), load_tiers())
     p0 = build_features(m, maps)
@@ -55,31 +42,30 @@ def test_rows() -> pd.DataFrame:
     features = (p0.merge(p1, on='match_id', validate='one_to_one')
                   .merge(extra, on='match_id', validate='one_to_one'))
     if len(features) != len(m):
-        raise SystemExit('特征行数与比赛数不一致')
+        raise SystemExit('Feature rows do not match the number of matches')
     check_against_release(features)
     test = features[features.split.eq('test')].reset_index(drop=True)
     if len(test) != N_TEST or test.date.min() < TEST_START:
-        raise SystemExit(f'测试集应有 {N_TEST} 场且全部晚于 {TEST_START.date()}，实际 {len(test)} 场')
+        raise SystemExit(f'Test split must hold {N_TEST} matches after {TEST_START.date()}, got {len(test)}')
     return test
 
 
 def check_logistic_regression_enhanced(test: pd.DataFrame) -> tuple[np.ndarray, float]:
-    """重算 增强逻辑回归 测试概率，必须与已发布的 logistic_regression_enhanced_test.csv 一致，证明特征重建没有走样。"""
+    """Recompute release test probabilities and match the published file, proving the rebuild is faithful."""
     import joblib
     from scripts.training.train_release_models import predict as logistic_regression_enhanced_predict
     bundle = joblib.load(ROOT / 'models/logistic_regression_enhanced/model.joblib')
     p = logistic_regression_enhanced_predict(bundle, test)
     released = validate_predictions(pd.read_csv(LOGISTIC_REGRESSION_ENHANCED_TEST), test).p_team1.to_numpy(float)
     gap = float(np.max(np.abs(p - released)))
-    # 1e-6：发布版在另一套 Python/numpy 版本下生成，重建特征允许浮点级差异
-    # （build_test_features 自身对 train/val 特征的容差是 1e-5）。融合一律使用发布版概率。
+    # 1e-6 tolerance: the published file came from another numpy build; fusion uses the published values.
     if gap > 1e-6:
-        raise SystemExit(f'重算 增强逻辑回归 与发布版测试预测不一致（max |Δp| = {gap:.3g}）')
+        raise SystemExit(f'Rebuilt release probabilities differ from the published test predictions (max |dp| = {gap:.3g})')
     return released, gap
 
 
 def flip_day(matches: pd.DataFrame, day: pd.Timestamp) -> pd.DataFrame:
-    """截断到 day（含），并把 day 当天的赛果全部翻转。"""
+    """Truncate at `day` inclusive and flip every result on that day."""
     out = matches[matches.date.dt.normalize() <= day].copy()
     today = out.date.dt.normalize().eq(day)
     out.loc[today, 'team1_won'] = 1 - out.loc[today, 'team1_won']
@@ -88,7 +74,7 @@ def flip_day(matches: pd.DataFrame, day: pd.Timestamp) -> pd.DataFrame:
 
 
 def leak_checks(bundle: dict, matches: pd.DataFrame, test: pd.DataFrame, p: np.ndarray, n: int = 6) -> list[dict]:
-    """抽查若干测试日：去掉之后的比赛、翻转当天赛果，LSTM 预测必须不变。"""
+    """Sample test days: drop later matches and flip that day's results; LSTM predictions must not move."""
     days = np.sort(test.date.dt.normalize().unique())
     picks = [pd.Timestamp(days[i]) for i in np.linspace(0, len(days) - 1, n).round().astype(int)]
     out = []
@@ -97,9 +83,9 @@ def leak_checks(bundle: dict, matches: pd.DataFrame, test: pd.DataFrame, p: np.n
         q = lstm.predict(bundle, flip_day(matches, day), test[mask])
         gap = float(np.max(np.abs(q - p[mask])))
         out.append(dict(day=str(day.date()), n=int(mask.sum()), max_abs_diff=gap))
-        print(f'  泄漏抽查 {day.date()}  {mask.sum():>3} 场  max |Δp| = {gap:.3g}', flush=True)
+        print(f'  leak check {day.date()}  {mask.sum():>3} matches  max |dp| = {gap:.3g}', flush=True)
         if gap > 1e-12:
-            raise SystemExit(f'{day.date()}：截断/翻转当天赛果后 LSTM 预测改变，存在泄漏')
+            raise SystemExit(f'{day.date()}: LSTM predictions change after truncating and flipping that day, so history leaks')
     return out
 
 
@@ -110,27 +96,27 @@ def bytes_sha(path) -> str:
 
 def predict() -> None:
     lock = json.loads(stack_models.LOCK.read_text(encoding='utf8'))
-    stack_models.verify_inputs(lock)                      # OOF/val 输入仍是锁定时的版本
+    stack_models.verify_inputs(lock)                      # OOF/val inputs still match the locked versions
     recipe = lock['primary']
     if set(recipe['models']) != {'lstm', 'logistic_regression_enhanced'}:
-        raise SystemExit(f'锁定配方不是 增强逻辑回归 + LSTM：{recipe["models"]}')
-    print(f'锁定配方 {recipe["name"]}  权重 {recipe["weights"]}', flush=True)
+        raise SystemExit(f'Locked recipe is not release model + LSTM: {recipe["models"]}')
+    print(f'locked recipe {recipe["name"]}  weights {recipe["weights"]}', flush=True)
 
-    print('重建测试期特征（与 build_test_features 相同）…', flush=True)
+    print('Rebuilding test-period features (same as build_test_features)...', flush=True)
     with threadpool_limits(limits=1):
         test = test_rows()
     logistic_regression_enhanced_p, logistic_regression_enhanced_gap = check_logistic_regression_enhanced(test)
-    print(f'  增强逻辑回归 重算与发布版一致：max |Δp| = {logistic_regression_enhanced_gap:.3g}', flush=True)
+    print(f'  release recomputation matches the published file: max |dp| = {logistic_regression_enhanced_gap:.3g}', flush=True)
 
     lstm.setup('cpu')
     bundle = lstm.load_bundle()
-    matches = load_matches()                          # 全部比赛：测试期内按天在线更新历史
+    matches = load_matches()                          # all matches: history updates day by day inside the test period
     lstm_p = lstm.predict(bundle, matches, test)
     checks = leak_checks(bundle, matches, test, lstm_p)
     stack_p = stack_models.apply(lock, {'logistic_regression_enhanced': logistic_regression_enhanced_p, 'lstm': lstm_p})
     swap = stack_models.apply(lock, {'logistic_regression_enhanced': 1 - logistic_regression_enhanced_p, 'lstm': 1 - lstm_p})
     if not np.allclose(stack_p + swap, 1, atol=1e-12):
-        raise SystemExit('融合预测交换两队后不互补')
+        raise SystemExit('Fused predictions are not complementary after swapping sides')
 
     for key, name, p in (('lstm', lstm.NAME, lstm_p), ('stack', stack_models.NAME, stack_p)):
         prediction_table(test, p, name).to_csv(OUT[key], index=False)
@@ -141,9 +127,9 @@ def predict() -> None:
         stacking_lock_sha256=file_sha(stack_models.LOCK), lstm_model_sha256=bytes_sha(lstm.MODEL),
         recipe=recipe, logistic_regression_enhanced_rebuild_max_abs_diff=logistic_regression_enhanced_gap, leak_checks=checks,
         outputs={str(p.relative_to(ROOT)).replace('\\', '/'): file_sha(p) for p in OUT.values()},
-        note='测试期特征由全部比赛在线重建；LSTM 每场只用更早比赛日的历史。预测阶段不计算任何测试指标。',
-    ), indent=2, ensure_ascii=False) + '\n', encoding='utf8')
-    print(f'已写出 {", ".join(p.name for p in OUT.values())} 与 {MANIFEST.name}；未计算任何测试指标。', flush=True)
+        note='Test-period features are rebuilt online from all matches; the LSTM only uses earlier match days. No test metric is computed at this stage.',
+    ), indent=2) + '\n', encoding='utf8')
+    print(f'wrote {", ".join(p.name for p in OUT.values())} and {MANIFEST.name}; no test metric computed yet', flush=True)
 
 
 def summary(p: np.ndarray, y: np.ndarray) -> dict:
@@ -163,16 +149,16 @@ def selective(p: np.ndarray, y: np.ndarray) -> list[dict]:
 
 def evaluate(force: bool = False) -> None:
     if METRICS.exists() and not force:
-        raise SystemExit('测试集已评过一次（test_metrics.json 已存在）；重评需 --force，并会记入报告。')
+        raise SystemExit('The test split was already scored (test_metrics.json exists); rescoring needs --force and is recorded in the report.')
     manifest = json.loads(MANIFEST.read_text(encoding='utf8'))
     if manifest['stacking_lock_sha256'] != file_sha(stack_models.LOCK) or manifest['lstm_model_sha256'] != bytes_sha(lstm.MODEL):
-        raise SystemExit('锁定配方或 LSTM 权重在 predict 之后改变')
+        raise SystemExit('The locked recipe or the LSTM weights changed after predict')
     for rel, sha in manifest['outputs'].items():
         if file_sha(ROOT / rel) != sha:
-            raise SystemExit(f'预测文件在 predict 之后改变：{rel}')
+            raise SystemExit(f'Prediction file changed after predict: {rel}')
     info = pd.read_csv(ROOT / 'reports/release/test_features.csv', parse_dates=['date'])
     if len(info) != N_TEST or not info.match_id.is_unique:
-        raise SystemExit('test_features.csv 行数不符')
+        raise SystemExit('test_features.csv has an unexpected row count')
     info['team1_won'] = info.team1_won.astype(int)
     preds = {'logistic_regression_enhanced': validate_predictions(pd.read_csv(LOGISTIC_REGRESSION_ENHANCED_TEST), info).p_team1.to_numpy(float),
              'lstm': validate_predictions(pd.read_csv(OUT['lstm']), info).p_team1.to_numpy(float),
@@ -189,17 +175,17 @@ def evaluate(force: bool = False) -> None:
             r['vs_logistic_regression_enhanced'] = dict(d_logloss=mean, lo=lo, hi=hi, resample='match_day', reps=stack_models.BOOT_REPS,
                               seed=stack_models.SEED, extra_correct=int(r['all']['correct'] - summary(preds['logistic_regression_enhanced'], y)['correct']))
         out['models'][name] = r
-    METRICS.write_text(json.dumps(out, indent=2, ensure_ascii=False) + '\n', encoding='utf8')
+    METRICS.write_text(json.dumps(out, indent=2) + '\n', encoding='utf8')
     for name, r in out['models'].items():
         a = r['all']
-        extra = f"  Δ={r['vs_logistic_regression_enhanced']['d_logloss']:+.5f} [{r['vs_logistic_regression_enhanced']['lo']:+.5f}, {r['vs_logistic_regression_enhanced']['hi']:+.5f}]" if 'vs_logistic_regression_enhanced' in r else ''
+        extra = f"  delta={r['vs_logistic_regression_enhanced']['d_logloss']:+.5f} [{r['vs_logistic_regression_enhanced']['lo']:+.5f}, {r['vs_logistic_regression_enhanced']['hi']:+.5f}]" if 'vs_logistic_regression_enhanced' in r else ''
         print(f"  {name:<6} acc={a['acc']:.4f} ({a['correct']}/{a['n']}) ll={a['logloss']:.5f} "
               f"brier={a['brier']:.5f} ece={a['ece']:.4f}{extra}", flush=True)
-    print(f'已写出 {METRICS.name}', flush=True)
+    print(f'wrote {METRICS.name}', flush=True)
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Final test scoring for the neural models and fusion; evaluated once.')
     parser.add_argument('action', choices=['predict', 'evaluate'])
     parser.add_argument('--force', action='store_true')
     args = parser.parse_args()

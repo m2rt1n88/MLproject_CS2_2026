@@ -1,4 +1,3 @@
-"""P1 features: only use completed earlier UTC days; preserve the 随机森林（31 特征） files."""
 from collections import Counter, defaultdict, deque
 import json
 

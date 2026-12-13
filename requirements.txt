@@ -1,5 +1,3 @@
-# 项目运行基线：Windows x64、CPython 3.12.14（实测环境）。
-# 版本取自跑通 81 个单元测试、并用 scikit-learn 重训冻结模型的环境；无需 GPU。
 --extra-index-url https://download.pytorch.org/whl/cpu
 joblib==1.6.0
 lightgbm==4.7.0

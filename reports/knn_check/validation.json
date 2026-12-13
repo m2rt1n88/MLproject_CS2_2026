@@ -1,0 +1,37 @@
+{
+  "k": 135,
+  "features": 41,
+  "train_rows": 14520,
+  "unique_train_vectors": 13855,
+  "all_zero_train_rows": 522,
+  "agreement": [
+    {
+      "segment": "distinct",
+      "n": 1734,
+      "max_abs_diff": 0.0
+    },
+    {
+      "segment": "tied",
+      "n": 234,
+      "max_abs_diff": 0.1111111111111111
+    }
+  ],
+  "scores": [
+    {
+      "model": "reference",
+      "acc": 0.6265243902439024,
+      "logloss": 0.6399358843243678
+    },
+    {
+      "model": "sklearn",
+      "acc": 0.6275406504065041,
+      "logloss": 0.6395950317638287
+    }
+  ],
+  "cold_start": {
+    "n": 21,
+    "reference": 0.4962962962962964,
+    "sklearn": 0.5111111111111111,
+    "observed_rate": 0.5714285714285714
+  }
+}

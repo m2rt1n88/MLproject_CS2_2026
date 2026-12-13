@@ -1,5 +1,3 @@
-"""评估独立 Elo 基线：在验证集选择 K，只有显式指定 --final-test 才评估测试集。"""
-
 import argparse
 import json
 import numpy as np
@@ -11,7 +9,7 @@ from scripts.features.basic_team_features import normalize_team
 
 def load() -> pd.DataFrame:
     m = load_matches()
-    # 队伍更名可能导致 ID 变化，这里用统一格式的队名关联历史记录。
+    # Team renames can change IDs, so history is joined on the normalised team name.
     m["t1"] = m["team1"].map(normalize_team)
     m["t2"] = m["team2"].map(normalize_team)
 
@@ -30,7 +28,7 @@ def elo_run(train: pd.DataFrame, test: pd.DataFrame, k: float = 32.0) -> dict:
         elo[a] = ra + k * (won - exp_a)
         elo[b] = rb + k * ((1 - won) - (1 - exp_a))
 
-    # 进入评估期后固定双方评分，不再用评估期赛果更新 Elo。
+    # Ratings are frozen once the evaluation period starts; evaluation results never update them.
     p = np.array([1.0 / (1.0 + 10 ** ((get(b) - get(a)) / 400.0))
                   for a, b in zip(test["t1"], test["t2"])])
     y = test["team1_won"].to_numpy()
@@ -44,7 +42,7 @@ def elo_run(train: pd.DataFrame, test: pd.DataFrame, k: float = 32.0) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Independent Elo baseline: K selected on validation, test only with --final-test.')
     parser.add_argument("--final-test", action="store_true", help="Evaluate test after validation selection")
     args = parser.parse_args()
     m = load()

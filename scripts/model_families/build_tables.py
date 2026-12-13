@@ -1,4 +1,3 @@
-"""Rebuild clean_v2 from frozen v9 sources. Never write to the v9 paths."""
 from collections import defaultdict
 import json
 from pathlib import Path
@@ -52,8 +51,7 @@ def clean(df, tiers):
     for side, cols in enumerate(SLOTS,1):
         m.loc[m[f'team{side}_repeat'] | m.roster_cross,cols]=np.nan
     m=split_matches(m)
-    # Raw BO has no independently verified announcement timestamp. Keep it for audit;
-    # give no row a pre-match indicator inferred from its outcome.
+    # Raw BO has no independently verified announcement timestamp.
     m['bo']=np.nan
     r=df[~df.is_total & df.match_id.isin(m.match_id)].dropna(subset=['map_name','score1_game','score2_game']).copy()
     r=r[r.score1_game.ne(r.score2_game) & r.score1_game.ge(0) & r.score2_game.ge(0)].copy()

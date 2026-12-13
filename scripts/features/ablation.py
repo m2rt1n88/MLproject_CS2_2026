@@ -1,23 +1,4 @@
-"""Part 1 特征消融：把 41 个特征分组删掉重训，看指标掉多少。
-
-纪律：
-  * 只读冻结的 clean_v2/logistic_regression_enhanced/{train,val}.csv，不碰 models/ 和 manifest。
-  * 每个配置都重新训练，不是把列置零（L2 正则对列数敏感）。
-  * 超参与正式 增强逻辑回归 完全一致：C=0.001、fit_intercept=False、multiplier=1.15、
-    365 天半衰期加权、镜像扩增。唯一变动的是"喂进去哪些列"。
-  * 先在 OOF（训练期五折留出）和 val 上比，**不碰测试集**。
-
-用法（项目根目录）：
-    python -B -m scripts.features.ablation
-
-输出：
-    reports/ablation/metrics.csv
-    reports/ablation/predictions.csv
-    reports/ablation/ABLATION.md
-"""
 from __future__ import annotations
-
-from scripts.reporting.documentation import document_path, write_document
 
 import argparse
 from pathlib import Path
@@ -36,7 +17,7 @@ REPORT = ROOT / "reports/release"
 C_DEFAULT = 0.001
 MULT_DEFAULT = 1.15
 
-# ---- 41 列按语义分成 8 组，正好覆盖全部列 ----
+# ---- the 41 columns split into eight semantic groups covering every column ----
 GROUPS: dict[str, list[str]] = {
     "elo": ["diff_elo", "diff_map_elo"],
     "form": ["diff_win_rate10", "diff_opponent_weighted_form10", "diff_streak",
@@ -57,13 +38,17 @@ GROUPS: dict[str, list[str]] = {
 }
 
 
-NAMES = {"elo": "Elo 差", "form": "近期状态", "roster": "阵容", "map_pool": "地图池",
-         "h2h": "历史交手", "strength": "图论实力", "experience": "经验",
-         "interactions": "赛制/等级交互"}
+NAMES = {"elo": "Elo difference", "form": "recent form", "roster": "roster", "map_pool": "map pool",
+         "h2h": "head to head", "strength": "graph strength", "experience": "experience",
+         "interactions": "format and tier interactions"}
+
+
+def cols_label(n: int) -> str:
+    return f"{n} column" if n == 1 else f"{n} columns"
 
 
 def fit_lr(X: np.ndarray, y: np.ndarray, w: np.ndarray, C: float = C_DEFAULT):
-    """与 train_release_models.fit 的 增强逻辑回归 分支完全相同的训练流程。"""
+    """Identical to the release-model training path: mirror, scale without centring, then logistic regression."""
     both = np.vstack([X, -X])
     scaler = StandardScaler(with_mean=False).fit(both)
     est = LogisticRegression(C=C, fit_intercept=False, max_iter=1200)
@@ -118,12 +103,12 @@ def run_config(Xtr: np.ndarray, Xva: np.ndarray, train: pd.DataFrame,
     }
 
 
-YVAL = np.array([])  # 在 main 里赋值
+YVAL = np.array([])  # set in main
 
 
 def main() -> None:
     global YVAL
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description='Feature ablation: drop feature groups, retrain, and measure the loss.')
     ap.add_argument("--out", default=str(ROOT / "reports/ablation"))
     args = ap.parse_args()
     out = Path(args.out)
@@ -132,26 +117,26 @@ def main() -> None:
     train, val = partition("train"), partition("val")
     YVAL = val.team1_won.to_numpy()
     folds = list(chronological_folds(train))
-    print(f"train {len(train):,}  val {len(val):,}  折数 {len(folds)}", flush=True)
+    print(f"train {len(train):,}  val {len(val):,}  folds {len(folds)}", flush=True)
 
     Xtr_full = design(train)
     Xva_full = design(val)
     cols_all = list(Xtr_full.columns)
     if len(cols_all) != 41:
-        raise SystemExit(f"design() 应产出 41 列，实际 {len(cols_all)}")
-    print(f"设计矩阵 train {Xtr_full.shape} / val {Xva_full.shape}", flush=True)
+        raise SystemExit(f"design() should emit 41 columns, got {len(cols_all)}")
+    print(f"design matrix train {Xtr_full.shape} / val {Xva_full.shape}", flush=True)
 
     covered = sorted(c for g in GROUPS.values() for c in g)
     if covered != sorted(cols_all):
-        raise SystemExit(f"分组不匹配；未分组 {set(cols_all)-set(covered)}，多余 {set(covered)-set(cols_all)}")
+        raise SystemExit(f"Grouping mismatch; ungrouped {set(cols_all)-set(covered)}, extra {set(covered)-set(cols_all)}")
 
-    configs: list[tuple[str, str, list[str]]] = [("full", "全量 41 列（= 正式 增强逻辑回归）", cols_all)]
+    configs: list[tuple[str, str, list[str]]] = [("full", "all 41 columns (the release model)", cols_all)]
     for g, gc in GROUPS.items():
         keep = [c for c in cols_all if c not in gc]
         if keep:
-            configs.append((f"drop_{g}", f"删掉「{NAMES[g]}」组（{len(gc)} 列）", keep))
+            configs.append((f"drop_{g}", f"drop '{NAMES[g]}' ({cols_label(len(gc))})", keep))
     for g, gc in GROUPS.items():
-        configs.append((f"only_{g}", f"只留「{NAMES[g]}」组（{len(gc)} 列）",
+        configs.append((f"only_{g}", f"keep only '{NAMES[g]}' ({cols_label(len(gc))})",
                         [c for c in cols_all if c in gc]))
 
     rows, preds = [], {}
@@ -159,7 +144,7 @@ def main() -> None:
         r = run_config(Xtr_full[keep].to_numpy(float), Xva_full[keep].to_numpy(float), train, folds)
         preds[name] = {"oof": r.pop("_oof"), "val": r.pop("_val")}
         rows.append({"config": name, "label": label, "n_cols": len(keep), **r})
-        print(f"  {name:<18}{len(keep):>3} 列  val acc={r['val_acc']:.4f} ll={r['val_logloss']:.4f}"
+        print(f"  {name:<18}{len(keep):>3} columns  val acc={r['val_acc']:.4f} ll={r['val_logloss']:.4f}"
               f" | oof acc={r['oof_acc']:.4f} ll={r['oof_logloss']:.4f}", flush=True)
 
     df = pd.DataFrame(rows)
@@ -169,13 +154,13 @@ def main() -> None:
 
     ref = pd.read_csv(REPORT / "logistic_regression_enhanced_val.csv").set_index("match_id").loc[val.match_id].p_team1.to_numpy()
     diff = float(np.max(np.abs(preds["full"]["val"] - ref)))
-    print(f"\n全量配置 vs 发布版 logistic_regression_enhanced_val.csv 的最大概率差：{diff:.3e}", flush=True)
+    print(f"\nmax probability difference between the full configuration and the released logistic_regression_enhanced_val.csv: {diff:.3e}", flush=True)
     if diff > 1e-6:
-        raise SystemExit("全量配置未能复现发布的 增强逻辑回归，消融结论不可比，停止")
+        raise SystemExit("The full configuration does not reproduce the released model, so the ablation is not comparable")
 
     df.to_csv(out / "metrics.csv", index=False)
 
-    # ---- 配对 bootstrap：Δ log loss 的 95% 置信区间 ----
+    # ---- paired bootstrap: 95% interval of the log loss difference ----
     rng = np.random.default_rng(2026)
     yva = val.team1_won.to_numpy()
 
@@ -193,9 +178,9 @@ def main() -> None:
     df["d_val_lo"] = [cis[c][0] for c in df.config]
     df["d_val_hi"] = [cis[c][1] for c in df.config]
     df["val_sig"] = [(lo > 0) or (hi < 0) for lo, hi in zip(df.d_val_lo, df.d_val_hi)]
-    print("\nΔ val log loss 的 95% CI（配对 bootstrap，2000 次）：")
+    print("\n95% CI of the val log loss difference (paired bootstrap, 2,000 draws):")
     for _, r in df[df.config.str.startswith("drop_")].sort_values("d_val_logloss", ascending=False).iterrows():
-        star = "  ← 显著" if r.val_sig else ""
+        star = "  <- significant" if r.val_sig else ""
         print(f"  {r.config:<18} {r.d_val_logloss:+.4f}  [{r.d_val_lo:+.4f}, {r.d_val_hi:+.4f}]{star}")
     df.to_csv(out / "metrics.csv", index=False)
     base = df.loc[df.config.eq("full")].iloc[0]
@@ -211,68 +196,48 @@ def main() -> None:
                                     "y_true": val.team1_won.to_numpy(), "p_team1": d["val"]}))
     pd.concat(chunks, ignore_index=True).to_csv(out / "predictions.csv", index=False)
 
-    # ---- 结论（放在最前面）----
+    # ---- summary table, reported first ----
     dr = df[df.config.str.startswith("drop_")].set_index("config")
-    worst = dr.d_val_logloss.idxmax()
-    neg = dr[dr.d_val_logloss < 0].sort_values("d_val_logloss")
-    elo_d = float(dr.loc["drop_elo", "d_val_logloss"])
     only_s = df[df.config.eq("only_strength")].iloc[0]
-    only_e = df[df.config.eq("only_elo")].iloc[0]
-    concl = ["## 0. 先看结论", ""]
-    sig_pos = dr[(dr.d_val_logloss > 0) & dr.val_sig].sort_values("d_val_logloss", ascending=False)
-    sig_neg = dr[(dr.d_val_logloss < 0) & dr.val_sig].sort_values("d_val_logloss")
-    nonsig = dr[~dr.val_sig].sort_values("d_val_logloss", ascending=False)
-    if len(sig_pos):
-        txt = "、".join(f"「{NAMES[i[5:]]}」{dr.loc[i,'d_val_logloss']:+.4f}"
-                        for i in sig_pos.index)
-        concl.append(f"1. **统计上确有贡献的组**（配对 bootstrap 95% CI 不含 0）：{txt}。"
-                     f"其中「{NAMES[worst[5:]]}」最大。")
-    if len(sig_neg):
-        txt = "、".join(f"「{NAMES[i[5:]]}」{dr.loc[i,'d_val_logloss']:+.4f}" for i in sig_neg.index)
-        concl.append(f"2. **删掉反而显著变好的组**：{txt}。负的 Δ 且 CI 不含 0，说明这些特征在当前"
-                     f"正则强度下学到的是噪声，建议在最终版移除。")
-    if len(nonsig):
-        txt = "、".join(f"「{NAMES[i[5:]]}」{dr.loc[i,'d_val_logloss']:+.4f}" for i in nonsig.index)
-        concl.append(f"3. **与 0 分不开的组**：{txt}（CI 跨零，不能宣称有用也不能宣称无用）。")
-    concl.append(f"4. **11 列的「图论实力」组单独就打到 {only_s.val_acc:.2%} / {only_s.val_logloss:.4f}**，"
-                 f"逼近 41 列全量（{base.val_acc:.2%} / {base.val_logloss:.4f}）：增益主要来自这一组。")
+    concl = ["## 0. Summary", "",
+             "| row | val accuracy | val log loss |", "|---|---:|---:|",
+             f"| all 41 columns | {base.val_acc:.2%} | {base.val_logloss:.4f} |",
+             f"| graph strength only (11 columns) | {only_s.val_acc:.2%} | {only_s.val_logloss:.4f} |"]
+    for i in dr.sort_values("d_val_logloss", ascending=False).index:
+        r = dr.loc[i]
+        concl.append(f"| drop '{NAMES[i[5:]]}' | {r.val_acc:.2%} | {r.val_logloss:.4f} |")
     concl.append("")
 
     def pct(x):
         return f"{x:.2%}"
 
-    md = ["# Part 1 特征消融", "",
-          f"- 训练 {len(train):,} 场 / 验证 {len(val):,} 场；训练期内五折向前，每折隔离 30 天；"
-          f"OOF 覆盖 {sum(len(j) for _, j in folds):,} 场（训练期留出部分）",          f"- 每个配置都重新训练；超参与正式 增强逻辑回归 相同（C={C_DEFAULT}、multiplier={MULT_DEFAULT}、"
-          "365 天半衰期加权、镜像扩增）",
-          f"- 全量配置复现发布版 增强逻辑回归 的最大概率差 **{diff:.1e}**（< 1e-6，说明对照有效）",
-          "- **测试集不参与**；下表全部来自训练期留出（OOF）与开发验证（val）", "",
+    md = ["# Feature ablation", "",
+          f"train {len(train):,} / val {len(val):,}; OOF {sum(len(j) for _, j in folds):,} rows; "
+          f"C={C_DEFAULT}, multiplier={MULT_DEFAULT}; full set reproduces the release model to {diff:.1e}", "",
           *concl,
-          "## 1. 逐个删除一组（Δ 越大 = 这组越重要）", "",
-          "| 配置 | 列数 | val 准确率 | val log loss | Δ log loss | 95% CI | 显著? | OOF Δ |",
+          "## 1. Dropping one group at a time (larger delta = more important)", "",
+          "| configuration | columns | val accuracy | val log loss | delta log loss | 95% CI | significant | OOF delta |",
           "|---|---:|---:|---:|---:|---|---:|---:|"]
     order = [base] + [r for _, r in df[df.config.str.startswith("drop_")]
                       .sort_values("d_val_logloss", ascending=False).iterrows()]
     for r in order:
         md.append(f"| {r.label} | {int(r.n_cols)} | {pct(r.val_acc)} | {r.val_logloss:.4f} | "
                   f"{r.d_val_logloss:+.4f} | [{r.d_val_lo:+.4f}, {r.d_val_hi:+.4f}] | "
-                  f"{'是' if r.val_sig else '否'} | {r.d_oof_logloss:+.4f} |")
+                  f"{'yes' if r.val_sig else 'no'} | {r.d_oof_logloss:+.4f} |")
 
-    md += ["", "![特征消融柱状图](../figures/ablation.png)", "",
-           "## 2. 只保留一组（极简对照）", "",
-           "| 配置 | 列数 | val 准确率 | val log loss | Δ log loss | OOF log loss | Δ log loss |",
+    md += ["", "![ablation](../figures/ablation.png)", "",
+           "## 2. Keeping one group only (minimal control)", "",
+           "| configuration | columns | val accuracy | val log loss | delta log loss | OOF log loss | delta log loss |",
            "|---|---:|---:|---:|---:|---:|---:|"]
     for _, r in df[df.config.str.startswith("only_")].sort_values("d_val_logloss").iterrows():
         md.append(f"| {r.label} | {int(r.n_cols)} | {pct(r.val_acc)} | {r.val_logloss:.4f} | "
                   f"{r.d_val_logloss:+.4f} | {r.oof_logloss:.4f} | {r.d_oof_logloss:+.4f} |")
 
-    md += ["", "## 3. 怎么读这张表", "",
-           "- **Δ log loss > 0**：删掉这组后变差，说明它提供真实信息。数值越大越重要。",
-           "- **Δ log loss < 0**：删掉反而更好，说明这组在当前正则强度下是噪声，可以在报告里建议移除。",
-           "- 「赛制/等级交互」组 9 列里有 6 列恒为 0（赛制全未知），它的 Δ 实际只反映 3 个 tier1 交互。",
-           "- OOF 与 val 方向一致时结论可靠；只有一边明显时按噪声处理。", ""]
-    write_document(out / 'ABLATION.md', '\n'.join(md) + '\n')
-    print(f"\n[written] {out/'metrics.csv'}\n[written] {document_path(out/'ABLATION.md')}", flush=True)
+    md.append("")
+    report = out / 'ABLATION.md'
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text('\n'.join(md) + '\n', encoding='utf8')
+    print(f"\n[written] {out/'metrics.csv'}\n[written] {report}", flush=True)
 
 
 if __name__ == "__main__":

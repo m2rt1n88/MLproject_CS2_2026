@@ -5,7 +5,7 @@
   "external_model_hash": "b5d705efb2f21ad14933773371805753d316a66693c9ee5e3af949cc9593b100",
   "n_base_oof": 6185,
   "n_forward": 4998,
-  "rules": "Beat forward and scaled 增强逻辑回归 on pooled log loss and >=3/4 folds against each; choose only the lowest-loss passing candidate on train.",
+  "rules": "Beat forward and scaled enhanced logistic regression on pooled log loss and >=3/4 folds against each; choose only the lowest-loss passing candidate on train.",
   "recipes": {
     "logistic_regression_enhanced": [
       0.001,

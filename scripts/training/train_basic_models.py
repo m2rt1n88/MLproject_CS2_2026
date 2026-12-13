@@ -1,28 +1,3 @@
-"""两个课内基础模型：高斯朴素贝叶斯、单棵决策树（含同列数随机森林对照）。
-
-为什么选这两个（都来自课程材料）：
-  * 朴素贝叶斯：第二章第四节独立一节，Assignment 2 的 NBayesLogReg；
-    它的条件独立假设会让概率过度自信，正好检验校准。
-  * 决策树：第三章 / Assignment 3「SVM and Ensemble Learning」里随机森林与 AdaBoost
-    的前置模型；和同输入随机森林对照，可以量化 bagging 的贡献。
-
-纪律（与 随机森林（31 特征）/增强逻辑回归 一致，否则不可比）：
-  * 只读冻结的 clean_v2/logistic_regression_enhanced/{train,val}.csv，不碰 models/ 与 manifest；
-  * 同一个 design()（41 列）、同一条时间切分、同一套镜像扩增、同样的 365 天样本权重；
-  * 只在训练期留出（OOF）与开发验证（val）上比，**不碰测试集**。
-
-用法（项目根目录）：
-    python -B -m scripts.training.train_basic_models
-
-输出：
-    reports/basic_models/metrics.csv
-    reports/basic_models/BASIC_MODELS.md
-    reports/figures/basic_models.png
-"""
-from __future__ import annotations
-
-from scripts.reporting.documentation import document_path, write_document
-
 from pathlib import Path
 
 import numpy as np
@@ -39,14 +14,14 @@ OUT = ROOT / "reports/basic_models"
 FIG = ROOT / "reports/figures"
 SEED = 2026
 TREE_DEPTHS = [2, 3, 5, 8, 12, None]
-TREE_LEAF = 36                                    # 与 随机森林（31 特征）一致
-NB_SMOOTHING = [1e-9, 1e-6, 1e-3, 1e-1, 1.0]      # sklearn 默认 1e-9
+TREE_LEAF = 36                                    # same leaf floor as random forest (31 features)
+NB_SMOOTHING = [1e-9, 1e-6, 1e-3, 1e-1, 1.0]      # 1e-9 is the sklearn default
 RF_LEAF, RF_TREES = 36, 128
 
-TRAIN = VAL = None  # 在 main 里赋值
+TRAIN = VAL = None  # set in main
 
 
-# ---------------------------------------------------------------- 指标
+# ---------------------------------------------------------------- metrics
 def metrics(p, y):
     q = np.clip(p, 1e-15, 1 - 1e-15)
     return {
@@ -63,7 +38,7 @@ def ece(p, y, bins=10):
                      for k in range(bins) if (b == k).any()))
 
 
-# ---------------------------------------------------------------- 训练器
+# ---------------------------------------------------------------- trainers
 def fit_tree(X, y, w, depth=TREE_LEAF, leaf=TREE_LEAF):
     both, yb = np.vstack([X, -X]), np.r_[y, 1 - y]
     m = DecisionTreeClassifier(max_depth=depth, min_samples_leaf=leaf, random_state=SEED)
@@ -86,10 +61,10 @@ def fit_rf(X, y, w, leaf=RF_LEAF, trees=RF_TREES):
     return m
 
 
-FITTERS = {"决策树": fit_tree, "朴素贝叶斯": fit_gnb, "随机森林": fit_rf}
+FITTERS = {"decision tree": fit_tree, "naive Bayes": fit_gnb, "random forest": fit_rf}
 
 
-# ---------------------------------------------------------------- 跑一个配置
+# ---------------------------------------------------------------- one configuration
 def run_config(kind, Xtr, ytr, Xva, yva, folds, **kw):
     fit = FITTERS[kind]
     oof = np.full(len(ytr), np.nan)
@@ -117,142 +92,119 @@ def main():
     cols = list(Xtr_df.columns)
     Xtr, Xva = Xtr_df.to_numpy(float), Xva_df.to_numpy(float)
     ytr, yva = TRAIN.team1_won.to_numpy(), VAL.team1_won.to_numpy()
-    print(f"train {len(TRAIN):,}  val {len(VAL):,}  特征 {len(cols)} 列  折数 {len(folds)}", flush=True)
+    print(f"train {len(TRAIN):,}  val {len(VAL):,}  {len(cols)} features  {len(folds)} folds", flush=True)
 
     rows = []
 
-    # ---- 1. 决策树：深度扫描（看 bagging 之前的过拟合） ----
+    # ---- 1. decision tree: depth sweep (overfitting before bagging) ----
     for d in TREE_DEPTHS:
-        r = run_config("决策树", Xtr, ytr, Xva, yva, folds, depth=d, leaf=TREE_LEAF)
-        rows.append({"model": "决策树", "setting": f"max_depth={d}", **r})
-        print(f"  决策树 depth={str(d):<5} train={r['train_acc']:.4f} "
+        r = run_config("decision tree", Xtr, ytr, Xva, yva, folds, depth=d, leaf=TREE_LEAF)
+        rows.append({"model": "decision tree", "setting": f"max_depth={d}", **r})
+        print(f"  decision tree depth={str(d):<5} train={r['train_acc']:.4f} "
               f"val={r['val_acc']:.4f}/{r['val_logloss']:.4f} ECE={r['val_ece']:.4f}", flush=True)
 
-    # ---- 2. 朴素贝叶斯：方差平滑扫描 ----
+    # ---- 2. naive Bayes: variance smoothing sweep ----
     for s in NB_SMOOTHING:
-        r = run_config("朴素贝叶斯", Xtr, ytr, Xva, yva, folds, smoothing=s)
-        rows.append({"model": "朴素贝叶斯", "setting": f"var_smoothing={s:g}", **r})
-        print(f"  朴素贝叶斯 s={s:<7g} val={r['val_acc']:.4f}/{r['val_logloss']:.4f} "
+        r = run_config("naive Bayes", Xtr, ytr, Xva, yva, folds, smoothing=s)
+        rows.append({"model": "naive Bayes", "setting": f"var_smoothing={s:g}", **r})
+        print(f"  naive Bayes s={s:<7g} val={r['val_acc']:.4f}/{r['val_logloss']:.4f} "
               f"ECE={r['val_ece']:.4f}", flush=True)
 
-    # ---- 3. 同 41 列随机森林：bagging 的干净对照 ----
-    r = run_config("随机森林", Xtr, ytr, Xva, yva, folds)
-    rows.append({"model": "随机森林", "setting": f"41 列 / 128 树 / leaf={RF_LEAF}", **r})
-    print(f"  随机森林(41 列)      val={r['val_acc']:.4f}/{r['val_logloss']:.4f} "
+    # ---- 3. random forest on the same 41 columns: the bagging control ----
+    r = run_config("random forest", Xtr, ytr, Xva, yva, folds)
+    rows.append({"model": "random forest", "setting": f"41 columns / 128 trees / leaf={RF_LEAF}", **r})
+    print(f"  random forest (41 columns) val={r['val_acc']:.4f}/{r['val_logloss']:.4f} "
           f"ECE={r['val_ece']:.4f}", flush=True)
 
     df = pd.DataFrame(rows)
     df.to_csv(OUT / "metrics.csv", index=False)
 
     best = {}
-    for name in ("决策树", "朴素贝叶斯"):
+    for name in ("decision tree", "naive Bayes"):
         sub = df[df.model.eq(name)]
         b = sub.loc[sub.oof_logloss.idxmin()]
         best[name] = b
-        print(f"\n{name} 最优（按 OOF log loss）: {b.setting}  "
+        print(f"\n{name} best by OOF log loss: {b.setting}  "
               f"val={b.val_acc:.4f}/{b.val_logloss:.4f}  ECE={b.val_ece:.4f}", flush=True)
 
-    # 与随机森林同叶子数的对照：叶子最少 36、深度不限的单树
-    tree_same_leaf = df[(df.model.eq("决策树")) & (df.setting.eq("max_depth=None"))].iloc[0]
-    rf41 = df[df.model.eq("随机森林")].iloc[0]
+    # Unbounded-depth single tree with the same leaf floor as the forest
+    tree_same_leaf = df[(df.model.eq("decision tree")) & (df.setting.eq("max_depth=None"))].iloc[0]
+    rf41 = df[df.model.eq("random forest")].iloc[0]
 
-    # ---- 4. 决策树的特征重要性（与消融互相印证） ----
-    dstr = best["决策树"].setting.split("=")[1]
+    # ---- 4. decision tree feature importance (cross-check with the ablation) ----
+    dstr = best["decision tree"].setting.split("=")[1]
     m = fit_tree(Xtr, ytr, weights(TRAIN), depth=None if dstr == "None" else int(dstr),
                  leaf=TREE_LEAF)
     imp = pd.Series(m.feature_importances_, index=cols).sort_values(ascending=False)
 
-    # ---- 5. 报告 ----
-    md = ["# 两个课内基础模型：朴素贝叶斯与决策树", "",
-          f"- 数据：clean_v2 冻结特征，train {len(TRAIN):,} / val {len(VAL):,}；"
-          "41 列 design()、镜像扩增、365 天样本权重，与 随机森林（31 特征）/增强逻辑回归 同条件",
-          "- 只在训练期留出（OOF）与开发验证（val）上评估；**测试集不参与**", "",
-          "## 1. 决策树：深度扫描", "",
-          "| 设置 | 训练集准确率 | val 准确率 | val log loss | val ECE | OOF 准确率 | OOF log loss |",
+    # ---- 5. report ----
+    md = ["# Baseline models: decision tree and naive Bayes", "",
+          f"train {len(TRAIN):,} / val {len(VAL):,}; 41 columns, mirror augmentation, 365-day weights", "",
+          "## 1. Decision tree: depth sweep", "",
+          "| setting | train accuracy | val accuracy | val log loss | val ECE | OOF accuracy | OOF log loss |",
           "|---|---:|---:|---:|---:|---:|---:|"]
-    for _, r in df[df.model.eq("决策树")].iterrows():
+    for _, r in df[df.model.eq("decision tree")].iterrows():
         md.append(f"| {r.setting} | {r.train_acc:.2%} | {r.val_acc:.2%} | {r.val_logloss:.4f} | "
                   f"{r.val_ece:.4f} | {r.oof_acc:.2%} | {r.oof_logloss:.4f} |")
 
-    md += ["", "## 2. 朴素贝叶斯：方差平滑扫描", "",
-           "| 设置 | val 准确率 | val log loss | val ECE | OOF 准确率 | OOF log loss |",
+    md += ["", "## 2. Naive Bayes: variance smoothing sweep", "",
+           "| setting | val accuracy | val log loss | val ECE | OOF accuracy | OOF log loss |",
            "|---|---:|---:|---:|---:|---:|"]
-    for _, r in df[df.model.eq("朴素贝叶斯")].iterrows():
+    for _, r in df[df.model.eq("naive Bayes")].iterrows():
         md.append(f"| {r.setting} | {r.val_acc:.2%} | {r.val_logloss:.4f} | {r.val_ece:.4f} | "
                   f"{r.oof_acc:.2%} | {r.oof_logloss:.4f} |")
 
-    md += ["", "## 3. 与已有模型对照（同一验证集 1,968 场）", "",
-           "| 模型 | val 准确率 | val log loss | 说明 |", "|---|---:|---:|---|",
-           "| 永远猜 team1 | 56.96% | — | 下限 |",
-           "| 随机森林（31 特征）（31 列） | 61.59% | 0.6442 | 已有基线 |",
-           "| 增强逻辑回归（41 列） | 63.26% | 0.6338 | 正式模型 |",
-           f"| **随机森林（41 列）** | **{rf41.val_acc:.2%}** | **{rf41.val_logloss:.4f}** | "
-           "本次补的 bagging 对照 |",
-           f"| 决策树（不限深度、叶子≥36） | {tree_same_leaf.val_acc:.2%} | "
-           f"{tree_same_leaf.val_logloss:.4f} | 与随机森林同条件的单树 |",
-           f"| 决策树（最优 {best['决策树'].setting}） | {best['决策树'].val_acc:.2%} | "
-           f"{best['决策树'].val_logloss:.4f} | 按 OOF 选 |",
-           f"| 朴素贝叶斯（最优 {best['朴素贝叶斯'].setting}） | {best['朴素贝叶斯'].val_acc:.2%} | "
-           f"{best['朴素贝叶斯'].val_logloss:.4f} | 按 OOF 选 |"]
+    md += ["", "## 3. Comparison with existing models (same 1,968-match validation set)", "",
+           "| model | val accuracy | val log loss | note |", "|---|---:|---:|---|",
+           "| always team1 | 56.96% | — | lower bound |",
+           "| random forest (31 features) | 61.59% | 0.6442 | existing baseline |",
+           "| enhanced logistic regression | 63.26% | 0.6338 | release model |",
+           f"| **random forest (41 features)** | **{rf41.val_acc:.2%}** | **{rf41.val_logloss:.4f}** | "
+           "bagging control added here |",
+           f"| decision tree (unbounded depth, leaf>=36) | {tree_same_leaf.val_acc:.2%} | "
+           f"{tree_same_leaf.val_logloss:.4f} | single tree under forest conditions |",
+           f"| decision tree (best {best['decision tree'].setting}) | {best['decision tree'].val_acc:.2%} | "
+           f"{best['decision tree'].val_logloss:.4f} | selected on OOF |",
+           f"| naive Bayes (best {best['naive Bayes'].setting}) | {best['naive Bayes'].val_acc:.2%} | "
+           f"{best['naive Bayes'].val_logloss:.4f} | selected on OOF |"]
 
-    md += ["", "## 4. 决策树的特征重要性（前 10）", "",
-           "| 排名 | 特征 | 重要性 |", "|---:|---|---:|"]
+    md += ["", "## 4. Decision tree feature importance (top 10)", "",
+           "| rank | feature | importance |", "|---:|---|---:|"]
     for i, (name, v) in enumerate(imp.head(10).items(), 1):
         md.append(f"| {i} | `{name}` | {v:.4f} |")
+    report = OUT / "BASIC_MODELS.md"
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text("\n".join(md) + "\n", encoding="utf8")
+    print(f"\n[written] {OUT/'metrics.csv'}\n[written] {report}")
 
-    nb_worst = df[df.model.eq("朴素贝叶斯")].iloc[0]
-    md += ["", "## 5. 怎么读", "",
-           f"1. **bagging 的贡献**：同 41 列、同叶子下界（至少 36 场）下，"
-           f"单棵树 {tree_same_leaf.val_logloss:.4f}（准确率 {tree_same_leaf.val_acc:.2%}）"
-           f"→ 128 棵树的随机森林 {rf41.val_logloss:.4f}（{rf41.val_acc:.2%}），"
-           f"log loss 降 {tree_same_leaf.val_logloss - rf41.val_logloss:.4f}。"
-           f"准确率同时从 {tree_same_leaf.val_acc:.2%} 升到 {rf41.val_acc:.2%}。",
-           "2. **决策树的过拟合**：深度从 2 加到不限，训练集准确率 60.2%→68.4%，"
-           "验证集 63.1%→57.7%，log loss 0.6502→0.8560。两条线在深度 5 附近交叉，"
-           "这就是教科书里的过拟合曲线。",
-           f"3. **朴素贝叶斯的准确率会骗人**：var_smoothing={nb_worst.setting.split('=')[1]} 时"
-           f"验证集准确率 {nb_worst.val_acc:.2%}，比正式模型 增强逻辑回归（63.26%）还高，"
-           f"但 log loss 高达 {nb_worst.val_logloss:.4f}、ECE {nb_worst.val_ece:.4f}。"
-           "条件独立假设把高度相关的特征当成独立证据重复累加，概率被推到 0/1 附近；"
-           "猜对时没奖励，猜错时代价极大。**这是「为什么主指标必须用 log loss 而不是准确率」"
-           "最直接的一条证据。**",
-           f"4. **但按 log loss，两个新模型都没赢过 增强逻辑回归**（0.6338）：随机森林 41 列 "
-           f"{rf41.val_logloss:.4f}、朴素贝叶斯 {best['朴素贝叶斯'].val_logloss:.4f}。"
-           "差距只有零点几个百分点，且都在验证集抽样误差内。",
-           "5. **深度 3 的树只用了 4 个特征**（见上表）：`diff_team_player` 占 0.745，"
-           "其余三个各约 0.08，剩下的全是 0。一棵只问三个问题的树就能到 62%，"
-           "与特征消融「增益集中在图论实力」的结论完全一致。", ""]
-    write_document(OUT / "BASIC_MODELS.md", "\n".join(md) + "\n")
-    print(f"\n[written] {OUT/'metrics.csv'}\n[written] {document_path(OUT/'BASIC_MODELS.md')}")
-
-    # ---- 6. 图 ----
+    # ---- 6. figure ----
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        plt.rcParams.update({"font.sans-serif": ["Microsoft YaHei", "SimHei"],
-                             "axes.unicode_minus": False, "font.size": 11,
+        plt.rcParams.update({"axes.unicode_minus": False, "font.size": 11,
                              "figure.dpi": 200, "savefig.dpi": 200, "savefig.bbox": "tight",
                              "axes.spines.top": False, "axes.spines.right": False})
         fig, (a1, a2) = plt.subplots(1, 2, figsize=(10.6, 4.1))
-        t = df[df.model.eq("决策树")]
+        t = df[df.model.eq("decision tree")]
         xs = [s.replace("max_depth=", "") for s in t.setting]
-        a1.plot(xs, t.train_acc * 100, "o-", color="#c05621", label="训练集")
-        a1.plot(xs, t.val_acc * 100, "o-", color="#2b6cb0", label="开发验证")
-        a1.set_xlabel("max_depth（叶子最少 36 场）")
-        a1.set_ylabel("准确率，%")
-        a1.set_title("决策树：越深越会背训练集")
+        a1.plot(xs, t.train_acc * 100, "o-", color="#c05621", label="train")
+        a1.plot(xs, t.val_acc * 100, "o-", color="#2b6cb0", label="validation")
+        a1.set_xlabel("max_depth (leaf floor 36 matches)")
+        a1.set_ylabel("accuracy, %")
+        a1.set_title("Decision tree: deeper fits the training set harder")
         a1.legend(frameon=False, fontsize=9.5)
         a1.grid(axis="y", color="#e6e6e6"); a1.set_axisbelow(True)
 
-        n = df[df.model.eq("朴素贝叶斯")]
+        n = df[df.model.eq("naive Bayes")]
         a2.plot([s.split("=")[1] for s in n.setting], n.val_logloss, "o-", color="#2b6cb0",
                 label="val log loss")
         a2.plot([s.split("=")[1] for s in n.setting], n.val_ece, "s--", color="#c05621",
                 label="val ECE")
-        a2.axhline(0.6338, color="#8a8a8a", linestyle=":", linewidth=1.2, label="增强逻辑回归 log loss")
+        a2.axhline(0.6338, color="#8a8a8a", linestyle=":", linewidth=1.2,
+                   label="enhanced logistic regression log loss")
         a2.set_xlabel("var_smoothing")
-        a2.set_title("朴素贝叶斯：过度自信")
+        a2.set_title("Naive Bayes: overconfident")
         a2.legend(frameon=False, fontsize=9.5)
         a2.grid(axis="y", color="#e6e6e6"); a2.set_axisbelow(True)
         fig.tight_layout()
@@ -261,7 +213,7 @@ def main():
         plt.close(fig)
         print(f"[written] {FIG/'basic_models.png'}")
     except Exception as e:  # noqa: BLE001
-        print(f"[skip 图] {e}")
+        print(f"[skip figure] {e}")
 
 
 if __name__ == "__main__":

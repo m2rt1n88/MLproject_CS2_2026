@@ -1,19 +1,3 @@
-"""孪生 LSTM 的输入：为每场比赛的双方各取最近 N 场「更早比赛日」的历史，组成定长序列。
-
-纪律（与 basic_team_features.py 一致）：
-  * 队伍用 normalize_team(队名) 作键，与 随机森林（31 特征）/增强逻辑回归 的历史特征相同。
-  * 同一天的比赛先全部生成序列，当天全部结束后才把赛果、Elo、阵容写入历史；
-    所以序列里每一步的比赛日都严格早于当前比赛日。
-  * 当前比赛的 score1/score2/team1_won 只在「它成为之后比赛的历史」时才被读取。
-  * 不用 bo_reported / bo（clean_v2 协议下赛前未知）。
-  * 不用本场的选手名单：clean_v2 里本场名单是否完整与胜负强相关（赛后数据才补齐），
-    属于泄漏。阵容重合度改为「历史那场名单 vs 本队此前最近一次完整五人名单」，
-    与 增强逻辑回归 的 last_overlap 一样只看更早比赛日。
-  * Elo 在本模块内按天批量在线计算（K 取 reports/elo_validation.json 选中的 32），
-    不依赖各切分的特征 CSV，测试期可以用同一套代码自然接上。
-
-序列左对齐：第 0 格是窗口内最早的一场，第 length-1 格是最近一场，其后补零（mask=False）。
-"""
 from __future__ import annotations
 
 import json
@@ -28,12 +12,12 @@ from scripts.core.match_splits_and_metrics import ROOT, csv_checksum
 MATCHES = ROOT / 'data/processed/clean_v2/matches.csv'
 MANIFEST = ROOT / 'data/processed/clean_v2/manifest.json'
 TIERS = ('tier1', 'tier2', 'tier3')
-# 每一步：那场历史比赛从「本队」视角看的结果与背景（全部是那场比赛赛后才知道、但早于本场的信息）
+# One step: that earlier match from this side's point of view (all known after it, always before the current match)
 STEP_FEATURES = ['won', 'map_margin', 'opp_minus_own_elo', 'own_elo', 'log_days',
                  'tier1', 'tier2', 'tier3', 'roster_overlap', 'roster_missing']
-# 每队一组当前赛前量：当前 Elo、历史总场数、是否有任何历史
+# Current pre-match values per side: Elo now, log prior matches, any history at all
 TEAM_FEATURES = ['elo_now', 'log_prior', 'has_history']
-CONTEXT_FEATURES = list(TIERS)        # 本场赛事等级，对两队对称
+CONTEXT_FEATURES = list(TIERS)        # tournament tier of this match, symmetric between the two sides
 
 
 def default_k() -> float:
@@ -44,7 +28,7 @@ def default_k() -> float:
 
 
 def load_matches() -> pd.DataFrame:
-    """读 clean_v2/matches.csv（全部切分），校验指纹并按 (date, match_id) 排序。"""
+    """Read clean_v2/matches.csv across all splits, verify the checksum and sort by (date, match_id)."""
     manifest = json.loads(MANIFEST.read_text(encoding='utf8'))
     if csv_checksum(MATCHES) != manifest['files']['matches.csv']:
         raise ValueError('clean_v2/matches.csv does not match the manifest')
@@ -60,10 +44,9 @@ def lineup(row, side: int) -> frozenset:
 
 
 def build_sequences(matches: pd.DataFrame, n_steps: int = 20, k: float | None = None) -> dict:
-    """返回按 (date, match_id) 排序的数组；轴 1 是 (team1, team2)，保持原始方向。
+    """Return arrays sorted by (date, match_id); axis 1 is (team1, team2) in the original orientation.
 
-    seq (n,2,N,F) float32 · mask (n,2,N) bool · length (n,2) int · gap (n,2,N) 距本场天数（补零处 -1）
-    team (n,2,S) float32 · ctx (n,C) float32 · match_id / team1 / team2 / day
+    seq (n,2,N,F) - mask (n,2,N) - length (n,2) - gap (n,2,N) - team (n,2,S) - ctx (n,C) - match_id/team1/team2/day
     """
     k = default_k() if k is None else float(k)
     m = matches.copy()
@@ -82,7 +65,7 @@ def build_sequences(matches: pd.DataFrame, n_steps: int = 20, k: float | None = 
 
     ratings = defaultdict(lambda: 1500.0)
     history = defaultdict(list)       # team -> [(day, won, margin, own_elo, opp_elo, tier, lineup)]
-    last_full = {}                    # team -> 更早比赛日里最近一次完整五人名单
+    last_full = {}                    # team -> most recent complete five-player roster from an earlier match day
     days = m['date'].dt.normalize()
     pos = 0
     for day, group in m.groupby(days, sort=True):
@@ -103,7 +86,7 @@ def build_sequences(matches: pd.DataFrame, n_steps: int = 20, k: float | None = 
                 window = past[-n_steps:]
                 length[pos, side] = len(window)
                 for t, (d, won, margin, own, opp, tier, ids) in enumerate(window):
-                    lag = (day - d).days            # 历史只含更早比赛日，所以 lag >= 1
+                    lag = (day - d).days            # history holds earlier match days only, so lag >= 1
                     overlap = len(ids & ref) / 5.0 if ref is not None else 0.0
                     missing = float(ref is None or len(ids) < 5)
                     seq[pos, side, t] = (2.0 * won - 1.0, margin, (opp - own) / 400.0,
@@ -111,12 +94,12 @@ def build_sequences(matches: pd.DataFrame, n_steps: int = 20, k: float | None = 
                                          *[float(tier == x) for x in TIERS], overlap, missing)
                     mask[pos, side, t] = True
                     gap[pos, side, t] = lag
-            # 以下赛果字段只写入待更新队列，当天结束后才成为历史
+            # Result fields only enter the pending queue and become history after the day is complete
             won = int(r.team1_won)
             margin = float(np.nan_to_num((r.score1 - r.score2) / max(r.score1 + r.score2, 1)))
             pending.append((a, b, won, margin, ratings[a], ratings[b], r.tier, lineup(r, 1), lineup(r, 2)))
             pos += 1
-        # 当天全部比赛的序列已生成；现在才更新历史、Elo 与阵容（同日比赛对彼此不可见）。
+        # Every sequence for the day is built; history, Elo and rosters update only now (same-day matches stay invisible to each other).
         base, delta = {}, defaultdict(float)
         for a, b, won, margin, ra, rb, tier, la, lb in pending:
             expected = 1.0 / (1.0 + 10 ** ((rb - ra) / 400.0))
@@ -136,7 +119,7 @@ def build_sequences(matches: pd.DataFrame, n_steps: int = 20, k: float | None = 
 
 
 def positions(data: dict, match_ids) -> np.ndarray:
-    """match_id → 在 build_sequences 输出中的行位置；缺失则报错。"""
+    """Map match_id to its row position in the build_sequences output; raise when a match is missing."""
     pos = pd.Index(data['match_id']).get_indexer(pd.Index(match_ids))
     if (pos < 0).any():
         raise ValueError('Some matches are missing from the sequence source')

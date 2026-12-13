@@ -1,6 +1,6 @@
 {
   "recipe": "Temporal out-of-fold probabilities; strict 30-day gap at both fit layers for train folds.",
-  "rule": "A learned ensemble must beat forward and scaled 增强逻辑回归 on pooled log loss and in >=3/4 folds against each.",
+  "rule": "A learned ensemble must beat forward and scaled enhanced logistic regression on pooled log loss and in >=3/4 folds against each.",
   "n_train": 7260,
   "n_base_oof": 6185,
   "n_meta_assessed": 4998,

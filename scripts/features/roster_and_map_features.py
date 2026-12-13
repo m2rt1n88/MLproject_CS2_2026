@@ -1,4 +1,3 @@
-"""从历史阵容、选手表现、地图和交手记录中生成 增强逻辑回归 特征。"""
 from collections import Counter, defaultdict, deque
 
 import numpy as np
@@ -43,7 +42,7 @@ def past_features(matches, maps, events):
                 rates = {m:(wins[m]+2)/(n+4) for m,n in counts.items()}
                 pools.append((counts,rates))
                 ids, overlap, run, last_day = rosters.get(team,((), np.nan, np.nan,None))
-                # 每位有记录的选手权重相同，避免打图多的选手主导队伍均值。
+                # Every player with recorded stats weighs the same, so high-volume players cannot dominate the team mean.
                 form = [np.mean(stats[i], axis=0) for i in sorted(ids) if stats[i]]
                 values.append({'last_overlap':overlap, 'lineup_run':run,
                                'lineup_age':(day-last_day).days if last_day is not None else np.nan,
@@ -60,7 +59,7 @@ def past_features(matches, maps, events):
                 for n,x in v.items(): record[f'team{side+1}_{n}'] = x
             for n in values[0]: record[f'diff_{n}'] = values[0][n]-values[1][n]
             rows.append(record)
-        # 当天所有特征已生成；现在才把阵容、地图和赛果写入历史。
+        # All features for the day are built; rosters, maps and results enter history only now.
         for r in today:
             a,b = normalize_team(r.team1), normalize_team(r.team2)
             duels[tuple(sorted((a,b)))][a if r.team1_won else b] += 1

@@ -1,4 +1,3 @@
-"""Historical graph features must be causal and independent of team numbering."""
 import unittest
 import numpy as np
 import pandas as pd

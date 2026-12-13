@@ -1,10 +1,3 @@
-"""Retrospective Bayes-ceiling diagnostics; never reports a certified ceiling.
-
-Run from the project root: python -B -m scripts.evaluation.audit_bayes_ceiling
-Rebuilds prematch features without changing released data, weights or predictions.
-Graph limits require IID sampling and local convergence; finite graph plug-ins
-are diagnostics, not confidence bounds for future matches.
-"""
 from __future__ import annotations
 
 import hashlib
@@ -147,7 +140,6 @@ def representations(rows, design):
     iqr = q75-q25
     iqr[iqr < 1e-10] = std[iqr < 1e-10]
     # Both rescalings are invertible and contain exactly the same information.
-    # Anisotropic and isotropic PCA transformations are NOT equivalent.
     result = {'logistic_regression_enhanced_standard': z, 'logistic_regression_enhanced_robust_scale': (x-med)/iqr}
     # Strength-only projection discards information: bounds concern this projection.
     strength = ['diff_elo','diff_graph90','diff_graph270','diff_team_player','diff_player_team']
@@ -238,13 +230,12 @@ def main():
                     aligned=part[['match_id','team1_won']].merge(pred,on='match_id',validate='one_to_one')
                     assert np.array_equal(aligned.match_id,part.match_id)
                     score=logit(np.clip(aligned.p_team1.to_numpy(),1e-10,1-1e-10))
-                    item['synthetic_probability_source']='released 增强逻辑回归 log odds; deterministic from full 增强逻辑回归 inputs'
+                    item['synthetic_probability_source']='release model log odds; deterministic from its full inputs'
                     if name=='strength5_standard':
                         score=x.loc[mask,'diff_elo'].to_numpy()
                         item['synthetic_probability_source']='diff_elo (included in strength5)'
                     item['synthetic_check']=synthetic_check(score,nearest,edges)
-                    # Smooth but rapidly varying conditional probability, using
-                    # the SAME observed features; no extra hidden input is added.
+                    # Smooth but rapidly varying, from the same observed features only.
                     oscillating=np.sin(30*score/max(float(np.std(score)),1e-12))
                     item['smooth_oscillating_synthetic_check']=synthetic_check(
                         oscillating,nearest,edges,targets=(.80,))

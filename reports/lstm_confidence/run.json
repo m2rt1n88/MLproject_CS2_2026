@@ -1,7 +1,7 @@
 {
   "selected": {
     "key": "hyb_n10_h16",
-    "label": "混合（+增强逻辑回归 线性项），N=10，隐层 16",
+    "label": "hybrid (+ release linear term), N=10, 16 hidden",
     "n_steps": 10,
     "hidden": 16,
     "hybrid": true,

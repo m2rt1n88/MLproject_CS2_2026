@@ -1,5 +1,3 @@
-"""Regression checks for leakage, match identity and partition boundaries."""
-
 import json
 import contextlib
 import io

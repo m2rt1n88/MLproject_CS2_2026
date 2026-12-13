@@ -1,4 +1,3 @@
-"""Collect each saved model's metrics and provenance beside its weights."""
 import json
 from pathlib import Path
 
@@ -19,11 +18,11 @@ def export_catalog():
     entries = [(name, label, name, 'primary' if name in set(frames['primary'].model) else 'all',
                 model_path(name), None) for name, label in LABELS.items()]
     entries += [
-        ('lstm', '孪生 LSTM', 'lstm', 'lstm', MODEL_DIR/'lstm/model.pt', None),
-        ('logistic_regression_lstm_fusion', '增强逻辑回归 + 孪生 LSTM（各 50%）',
+        ('lstm', 'Siamese LSTM', 'lstm', 'lstm', MODEL_DIR/'lstm/model.pt', None),
+        ('logistic_regression_lstm_fusion', 'enhanced logistic regression + Siamese LSTM (50% each)',
          'logistic_regression_enhanced_lstm_mean', 'fusion', None,
          {'models': ['logistic_regression_enhanced', 'lstm'], 'weights': [.5, .5]}),
-        ('four_model_fusion', 'LSTM + MLP + 增强逻辑回归 + 随机森林（各 25%）',
+        ('four_model_fusion', 'LSTM + MLP + enhanced logistic regression + random forest (25% each)',
          'four_model_mean', 'fusion', None,
          {'models': ['lstm', 'mlp', 'logistic_regression_enhanced', 'random_forest_41'], 'weights': [.25]*4}),
     ]

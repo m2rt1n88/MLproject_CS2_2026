@@ -1,4 +1,3 @@
-"""Outcome-blind audit of extra monthly VRS name matches, using earlier-day lineups only."""
 import re
 from collections import Counter, defaultdict
 from pathlib import Path

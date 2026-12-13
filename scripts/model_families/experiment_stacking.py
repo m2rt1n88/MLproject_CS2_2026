@@ -1,4 +1,3 @@
-"""神经网络与融合 stacking pilot: forward-only meta fitting, untouched final test and 增强逻辑回归."""
 import argparse
 import hashlib
 import json
@@ -158,7 +157,7 @@ def select():
     locked = reference_settings()
     logistic_regression_enhanced_hash = json.loads((BASE/'retune/selection.json').read_text())['model_hashes'][NAMES['logistic_regression_enhanced']]
     if checksum(FILES['logistic_regression_enhanced']) != logistic_regression_enhanced_hash:
-        raise ValueError('The project 增强逻辑回归 no longer matches its frozen hash')
+        raise ValueError('The project enhanced logistic regression no longer matches its frozen hash')
     if choose(candidates, y, all_rows) != locked:
         raise ValueError('The original base selection could not be replicated')
     bases = base_matrix(candidates, locked, all_rows)
@@ -190,7 +189,7 @@ def select():
     OUT.mkdir(exist_ok=True)
     (OUT/'selection.json').write_text(json.dumps(dict(
         recipe='Temporal out-of-fold probabilities; strict 30-day gap at both fit layers for train folds.',
-        rule='A learned ensemble must beat forward and scaled 增强逻辑回归 on pooled log loss and in >=3/4 folds against each.',
+        rule='A learned ensemble must beat forward and scaled enhanced logistic regression on pooled log loss and in >=3/4 folds against each.',
         n_train=len(train), n_base_oof=len(held), n_meta_assessed=len(rows), folds=reports, train_gate=gates,
         locked_base=locked, base_hashes={name: checksum(path) for name, path in FILES.items()},
         final_meta=fit_meta(bases, y), train_hash=manifest['files']['logistic_regression_enhanced/train.csv'], test_evaluated=False),
@@ -227,7 +226,7 @@ def validate():
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Neural models and fusion stacking pilot: forward-only meta fitting, untouched test.')
     parser.add_argument('stage', choices=['select', 'validate'])
     args = parser.parse_args()
     with threadpool_limits(limits=1):

@@ -34,7 +34,7 @@
   },
   "selected": {
     "key": "h8_a10_unweighted",
-    "label": "单隐层 8，α=10，不加权",
+    "label": "1 hidden layer 8, alpha=10, unweighted",
     "hidden": [
       8
     ],

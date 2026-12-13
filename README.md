@@ -1,52 +1,101 @@
-# CS2 职业比赛胜负预测
+# Pre-Match Win-Probability Estimation for Professional Counter-Strike 2
 
-本项目使用比赛开始前可获得的历史信息，预测 CS2 职业比赛中队一获胜的概率。项目包含数据清洗、赛前特征构建、传统机器学习模型、神经网络、概率融合、置信度筛选和离线 Dashboard。
+| Project information | Detail |
+|---|---|
+| Institution | Beijing Normal-Hong Kong Baptist University (BNBU) |
+| Course | DS 4023 Machine Learning (1002), Autumn 2026 |
+| Group | Group 18 |
+| Members | Zirui WANG (2430026212), Pengran WANG (2130013034), Yucheng ZENG (2430026263), Xuancheng ZHANG (2430026280) |
+| Date | December 2026 |
 
-## 项目内容
+This project estimates the probability that the first-named team wins a professional Counter-Strike 2
+match, using only information available before the match starts. It covers data cleaning, pre-match
+feature construction, tabular and sequence model training, probability fusion, confidence-gated
+selective prediction, an offline dashboard and automated tests. The whole pipeline is reproducible on
+CPU.
 
-- **表格模型**：逻辑回归、随机森林、KNN、LightGBM、MLP，以及 SVM、AdaBoost、朴素贝叶斯、决策树、Bradley–Terry 和 Elo 等对照模型。12 个对照/消融模型单独存放在 `models/baselines/`，只用于比较，不参与默认预测入口。
-- **序列模型**：孪生 LSTM，利用双方更早比赛日的历史序列，并结合 增强逻辑回归 的赛前特征。
-- **融合方案**：增强逻辑回归 与 LSTM 各占 50%；LSTM、MLP、增强逻辑回归 与 41 特征随机森林各占 25%。均先融合概率，再应用输出门槛。
-- **结果展示**：离线 Dashboard 使用冻结 增强逻辑回归，为已保存对阵和自选队伍展示胜率。
+## Contents
 
-当前默认批量预测列表为 增强逻辑回归、KNN、41 特征随机森林、增强 LightGBM、MLP。`--model all-variants` 可调用原有 18 个模型/变体。LSTM 与融合已有训练和评估代码，但尚未接入按队名预测的命令行入口。
+- [1. Data](#1-data)
+- [2. Method and models](#2-method-and-models)
+- [3. Test-set results](#3-test-set-results)
+- [4. Setup](#4-setup)
+- [5. Usage](#5-usage)
+- [6. Repository layout](#6-repository-layout)
+- [7. Data source and scope](#7-data-source-and-scope)
+- [8. Second dataset (map-level, known-map)](#8-second-dataset-map-level-known-map)
 
-## 数据与评估
+## 1. Data
 
-整场比赛实验使用固定的 v9-clean-v2 数据，共 11,387 场，按时间划分：
+The primary data come from the Kaggle *Counter-Strike Pro Matches* dataset; the underlying match
+records were scraped from HLTV. All series-level experiments (sections 1–3) use the cleaned `clean_v2`
+snapshot: 11,387 professional matches, split chronologically into three disjoint parts. A separate
+map-level dataset is documented in section 8.
 
-| 数据划分 | 场次 | 时间范围 |
+| Split | Matches | Period |
 |---|---:|---|
-| 训练集 | 7,260 | 至 2025-09-30 |
-| 验证集 | 1,968 | 2025-10-01 至 2026-03-31 |
-| 测试集 | 2,159 | 2026-04-01 至 2026-10-31 |
+| Train | 7,260 | up to 2025-09-30 |
+| Validation | 1,968 | 2025-10-01 to 2026-03-31 |
+| Test | 2,159 | 2026-04-01 to 2026-10-31 |
 
-赛前特征包括 Elo、近期表现、历史交手、阵容与选手历史、地图表现、图论实力及休息时间等。LSTM 的历史序列只使用更早比赛日的记录。参数选择使用训练期向前划分；本次 LSTM 重训沿用已锁定配置，融合评估没有根据测试结果搜索权重。
+Within the training period we additionally keep 6,185 out-of-fold (OOF) predictions, used for
+hyperparameter selection, calibration and threshold choice. Validation and test data are never used
+for fitting. Provenance and cleaning notes are recorded in `data/processed/clean_v2/manifest.json`;
+the cleaning code lives in `data/cleaning/`.
 
-**准确率越高越好，log loss 越低越好。** 非 Dashboard 预测入口使用 60% 概率门槛：`max(p, 1-p) >= 0.60` 时输出获胜队伍，否则保留概率、将获胜队伍留空并标记 `abstain`。不删除训练样本。
+## 2. Method and models
 
-### 测试集结果
+### 2.1 Pre-match features
 
-| 模型 | 全场准确率 | 全场 log loss | 筛选后准确率 | 覆盖率 |
-|---|---:|---:|---:|---:|
-| 增强逻辑回归 | 62.76% | 0.63324 | 71.25% | 51.23% |
-| KNN | 63.27% | 0.63819 | 70.19% | 53.45% |
-| 随机森林（41 特征） | 62.95% | 0.63929 | 71.06% | 49.61% |
-| LightGBM（增强特征） | 62.76% | 0.63859 | 70.67% | 53.22% |
-| MLP | 62.85% | 0.63502 | 72.90% | 46.32% |
-| 孪生 LSTM（CPU 重训） | 62.20% | 0.63287 | 70.76% | 53.22% |
-| 增强逻辑回归 + LSTM（各 50%） | 62.67% | 0.63173 | 71.36% | 51.60% |
-| LSTM + MLP + 增强逻辑回归 + 随机森林（各 25%） | 62.81% | 0.63334 | 72.14% | 49.05% |
+All features are available before the match begins: Elo ratings, recent form, head-to-head history,
+rosters and player history, map-pool performance, schedule-adjusted graph strength, rest intervals and
+similar signals, 41 dimensions in total. Sequence models additionally consume each team's sequence of
+earlier match days and never use the current day or later.
 
-筛选后成绩只针对保留的比赛，不能替代全场成绩。该测试集此前已被查看，以上结果属于既有数据上的复现与探索性比较，不能作为新的独立盲测或未来准确率保证。
+### 2.2 Models
 
-完整 21 个配置及历史实验结果见[全模型汇总](ai_docs/reports/ALL_MODELS_RESULTS.md)，原始逐场概率和指标保存在 `reports/`。
+- **Tabular models**: enhanced logistic regression, KNN, random forest (41 features), LightGBM
+  (enhanced features) and MLP form the five default models. Twelve further comparison / ablation
+  models (logistic regression, linear SVM, AdaBoost, naive Bayes, decision tree, Bradley–Terry, Elo
+  baselines, ...) are kept for benchmarking only and are exposed through no default prediction entry.
+- **Sequence model**: a Siamese LSTM over both teams' historical match sequences, combined with the
+  pre-match features used by enhanced logistic regression.
+- **Fusion**: member probabilities are averaged first, and the output gate is applied afterwards.
+  Enhanced logistic regression and the Siamese LSTM weight 50% each; the four-model blend weights the
+  LSTM, MLP, enhanced logistic regression and random forest 25% each.
+- **Confidence gate**: every prediction entry except the dashboard uses a 60% gate. When
+  `max(p, 1-p) >= 0.60` the predicted winner is emitted; otherwise the probability is kept, the winner
+  is left empty and the row is marked `abstain`. No training sample is discarded.
 
-## 环境安装
+The full set of 21 configurations, per-match probabilities and metrics is indexed in
+[models/index.csv](models/index.csv); details on the result files are in [reports/README.md](reports/README.md).
 
-当前运行基线：**Windows x64、Python 3.12.14、scikit-learn 1.10.0、CPU PyTorch 2.9.1**。项目只维护根目录的一份 `requirements.txt`，覆盖模型训练、评估、测试和绘图。无需 GPU。历史 GPU 训练环境与本次 CPU 环境不同，LSTM 的历史成绩与本次重训成绩分别保存。
+## 3. Test-set results
 
-在项目根目录运行：
+Higher accuracy and lower log loss are better. Coverage is the share of matches that pass the 60%
+gate and therefore receive an explicit winner.
+
+| Model | Full accuracy | Full log loss | Coverage |
+|---|---:|---:|---:|
+| Enhanced logistic regression | 62.76% | 0.63324 | 51.23% |
+| KNN | 63.27% | 0.63819 | 53.45% |
+| Random forest (41 features) | 62.95% | 0.63929 | 49.61% |
+| LightGBM (enhanced features) | 62.76% | 0.63859 | 53.22% |
+| MLP | 62.85% | 0.63502 | 46.32% |
+| Siamese LSTM (CPU retrain) | 62.20% | 0.63287 | 53.22% |
+| Enhanced logistic regression + LSTM (50% each) | 62.67% | 0.63173 | 51.60% |
+| LSTM + MLP + enhanced logistic regression + random forest (25% each) | 62.81% | 0.63334 | 49.05% |
+
+Full-field accuracy is clustered between 62% and 63%; the lowest log loss is achieved by the enhanced
+logistic regression + LSTM blend (0.63173). This test window had already been inspected during model
+development, so the numbers above are a reproduction and exploratory comparison on existing data, not
+an independent blind test, and they do not guarantee future accuracy.
+
+## 4. Setup
+
+Reference environment: **Windows x64, Python 3.12.14, scikit-learn 1.10.0, CPU-only PyTorch 2.9.1**.
+No GPU is required. Dependencies are managed solely by the root `requirements.txt`. From the project
+root:
 
 ```powershell
 python -m venv venv
@@ -54,86 +103,215 @@ python -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
-以下命令均在项目根目录、已安装依赖的环境中执行。
+All commands below assume the project root and an activated virtual environment.
 
-## 使用方法
+## 5. Usage
 
-### 1. 查看 Dashboard
+### 5.1 Offline dashboard
 
-直接用浏览器打开 [dashboard/index.html](dashboard/index.html)，无需启动服务。Dashboard **直接展示原始预测概率，不执行 60% 门槛**。
-
-页面使用 2026-11-26 的赛事对阵快照；预测基准日为 2026-11-24，历史数据截至 2026-10-31。它不是实时赛程服务，不自动更新比赛。对阵配置位于 `dashboard/event.json`，更新配置后可重新生成展示数据：
+Open [dashboard/index.html](dashboard/index.html) directly in a browser; no server is needed. The
+dashboard shows raw predicted probabilities and does **not** apply the 60% gate. The fixture list lives
+in `dashboard/event.json`; after editing it, regenerate the displayed data:
 
 ```powershell
 python -B -m scripts.apps.build_singapore_dashboard
 ```
 
-### 2. 核验与预测
+### 5.2 Verification and prediction
 
 ```powershell
-# 核验冻结 随机森林（31 特征）/增强逻辑回归 的数据、权重及已发布结果
+# Verify frozen weights, data dependencies and published results
 python -B -m scripts.training.train_release_models verify
 
-# 使用冻结 增强逻辑回归 预测一场比赛
+# Predict one match with the frozen enhanced logistic regression
 python -B -m scripts.apps.predict_matchup "Team Falcons" "TYLOO" --model logistic_regression_enhanced
 
-# 重建默认五模型权重并评估
-python -B -m scripts.evaluation.evaluate_confidence
-
-# 默认五模型逐一输出预测；不是五模型融合
+# Predict one match with each of the five default models (not a fusion)
 python -B -m scripts.apps.predict_matchup "Team Falcons" "TYLOO" --model all
 
-# 批量输入须为符合 clean_v2 特征格式的赛前 CSV，不要求赛果标签
+# Batch prediction: input CSV in clean_v2 feature format, labels not required
 python -B -m scripts.apps.predict_confidence --input features.csv --model all --out predictions.csv
 ```
 
-主模型保存在 `models/<模型名称>/`，12 个对照/消融模型保存在 `models/baselines/<模型名称>/`；`models/index.csv` 的 `directory` 列给出每个模型的实际位置。各目录包含权重、验证集和测试集指标 `metrics.csv`、数据来源 `metadata.json`；融合模型保存 `recipe.json`，记录参与模型和权重。完整列表见 [models/index.csv](models/index.csv)。逐场预测的来源路径记录在各模型的 `metadata.json` 中。
-
-18 个表格模型使用 `model.joblib`，本次重训的孪生 LSTM 使用 `models/lstm/model.pt`。模型文件可随项目交付；若未取得权重，可按下方命令重建。重新生成指标索引使用 `python -B -m scripts.reporting.export_model_catalog`。
-
-### 3. 完整模型比较与融合
+### 5.3 Training and evaluation
 
 ```powershell
-# 18 个原有模型/变体
+# Rebuild the five default models and evaluate the 60% gate
+python -B -m scripts.evaluation.evaluate_confidence
+
+# Full comparison across the 18 model variants
 python -B -m scripts.evaluation.evaluate_confidence --all-variants
 
-# 按历史锁定配置重训 LSTM，并评估其 60% 门槛和 增强逻辑回归/LSTM 融合
+# Retrain the LSTM with the locked configuration; evaluate its gate and the LR + LSTM blend
 python -B -m scripts.evaluation.evaluate_lstm_confidence --out reports/lstm_confidence_repro
 
-# 使用已有默认五模型与 LSTM 逐场结果，评估四模型等权融合
+# Evaluate the equal-weight four-model blend from existing per-match results
 python -B -m scripts.evaluation.evaluate_four_model_fusion --out reports/four_model_fusion_repro
 ```
 
-两个独立实验命令要求新的或空的输出目录，避免覆盖已有结果。本项目保存的四模型融合使用 `reports/confidence_primary/predictions.csv` 与 `reports/lstm_confidence/predictions.csv`；重新指定 LSTM 输出目录不会自动更换四模型融合的数据源。
+The last two commands require an empty output directory; reproduce into a `*_repro` name instead of
+overwriting published results. The four-model blend reads
+`reports/confidence_primary/predictions.csv` and `reports/lstm_confidence/predictions.csv`, so pointing
+the LSTM run at a new directory does not change its inputs. Retrained LSTM weights are written to
+`models/lstm/runs/<output-dir>/model.pt`.
 
-数值结果写入指定的 `reports/` 子目录，文字报告统一写入对应的 `ai_docs/reports/` 子目录。LSTM 的新重训权重默认写入 `models/lstm/runs/<输出目录名>/model.pt`，也可通过 `--model-out` 指定新的保存路径；已有文件不会被覆盖。本次已保存的重训权重是 `models/lstm/model.pt`，历史选参训练入口使用单独的 `models/lstm/selected_training.pt`。
-
-### 4. 运行测试
+### 5.4 Tests
 
 ```powershell
 python -B -m unittest discover -s tests
 ```
 
-测试覆盖时间隔离、特征对齐、概率互补、置信度边界、序列与融合逻辑，以及 Dashboard 对低概率结果的展示。
+The suite covers temporal isolation, feature alignment, probability complementarity, gate boundaries,
+sequence and fusion logic, model-directory consistency, and the dashboard's handling of low-probability
+outcomes.
 
-## 文件结构
+## 6. Repository layout
 
 ```text
 MLproject/
-├── README.md                 项目正式说明与运行入口
-├── requirements.txt          唯一项目依赖清单
-├── scripts/                  特征、训练、预测及评估代码（一次性实验在 experiments/）
-├── tests/                    自动测试
-├── data/                     原始与处理后数据、划分和指纹（清洗在 cleaning/，下载在 acquisition/）
-├── models/                   主模型权重、指标、来源及融合配方（对照模型在 baselines/）
-├── reports/                  CSV/JSON 指标、逐场预测、图表及实验记录
-├── dashboard/                离线页面、对阵配置和队徽
-├── ai_docs/                  生成的说明文档、评估报告与学习手册
-└── presentation/            演示材料
+├── README.md                 Project documentation and entry points
+├── requirements.txt          Single dependency manifest
+├── scripts/                  Feature, training, evaluation, prediction and plotting code
+│   ├── core/                 Splits, metrics and confidence-gate utilities
+│   ├── features/             Pre-match and sequence feature builders
+│   ├── training/             Model training scripts and the model registry
+│   ├── evaluation/           Gate evaluation, calibration, fusion and metric summaries
+│   ├── apps/                 Command-line prediction and dashboard generation
+│   ├── reporting/            Figures and model-catalog export
+│   ├── model_families/       Legacy model implementations and tuning code
+│   └── experiments/          One-off experiment scripts
+├── tests/                    Automated tests
+├── data/                     Raw and processed data, cleaning code and fingerprints
+├── models/                   Weights, metrics, metadata and fusion recipes (baselines in baselines/)
+├── reports/                  Metrics, per-match probabilities, figures and experiment records
+├── dashboard/                Offline page, fixture configuration and team logos
+└── output/pdf/               Exported course report
 ```
 
-生成文档从 [ai_docs/README.md](ai_docs/README.md) 查阅。历史模型实现已迁入 `scripts/model_families/`，相关选参和预测记录保存在 `reports/model_experiments/`；不在主流程中的一次性实验脚本放在 `scripts/experiments/`，用 `python -B -m scripts.experiments.<脚本名>` 运行。已有 PPT 及课程原始要求文件保持原位。本地虚拟环境、第三方下载和本机备份不随项目交付。
+Models live in `models/<model-name>/`, comparison / ablation models in `models/baselines/<model-name>/`;
+the authoritative path of each model is the `directory` column of `models/index.csv`. The 18 tabular
+models ship `model.joblib`, the retrained Siamese LSTM ships `models/lstm/model.pt`. Each directory
+contains `metrics.csv` (validation and test metrics) and `metadata.json` (data provenance); fusion
+models add `recipe.json` listing the member models and weights. The catalog can be regenerated with
+`python -B -m scripts.reporting.export_model_catalog`.
 
-## 数据来源与使用范围
+## 7. Data source and scope
 
-主数据来自 Kaggle 的 Counter-Strike Pro Matches，原始比赛信息抓取自 HLTV。来源记录及清洗说明见[数据说明](ai_docs/data/processed/clean_v2/README.md)；参考项目说明见[参考资料](ai_docs/references/README.md)。清洗与建表代码位于 `data/cleaning/`，可用 `python -B -m data.cleaning.build_clean_match_dataset` 从冻结的 v9 快照重建 clean_v2。本项目用于课程学习与实验分析，不将预测概率视为比赛结果保证。
+- Source: Kaggle *Counter-Strike Pro Matches* (records originally scraped from HLTV), used for
+  coursework and experimental analysis.
+- Predicted probabilities are statistical estimates from pre-match information. They are not a
+  guarantee of match outcomes and must not be read as betting advice.
+- Legacy model implementations now live in `scripts/model_families/`, with their tuning and prediction
+  records under `reports/model_experiments/`. The written report (`Report_Group18.docx` /
+  `Report_Group18.pdf`) and the course specification (`ML2026project.docx`) stay in the working directory
+  but are not tracked in the repository.
+- Local virtual environments, third-party downloads and machine-local backups are not part of the
+  delivery.
+
+## 8. Second dataset (map-level, known-map)
+
+Sections 1–3 report only the first dataset (series-level: one row per BO3, 11,387 matches). The project also
+uses a second dataset whose unit of prediction is a **single played map**: the winner of that map
+(`team1_win`) given that the map is already known after the veto. Label units, date ranges and model
+families differ, so the map-level ~73% must not be subtracted from the series-level ~62% and read as a gain.
+
+### 8.1 Contents
+
+| Data | Location | Scale | Period | Notes |
+|---|---|---|---|---|
+| Kaggle v2 (frozen) | `data/raw/victorpicinin-cs2-v2.zip` → `known_map_v2/data/maps.csv` | 1,202 raw rows → 1,175 non-placeholder maps → **1,010 complete maps / 577 series**, 148 columns | 2023-11-12 to 2024-01-20 | Cleaned with the upstream Archotium recipe at commit `9199a3c`; 71 statistics per side plus the map name; licensed Apache 2.0 |
+| Extended segment | `known_map_v2_extended/data/maps.csv` | +11,605 maps → **12,615 maps / 6,150 series** total, 148 columns | 2023-11-12 to 2026-10-31 | First 1,010 rows copied byte-for-byte, then accepted `clean_v3` maps from 2024-01-21 on; column names and order unchanged |
+| Five-metric trial | `known_map_v2_extended/data/five_metrics_v1/maps.csv` | 158 columns | same | Five Rating 3.0 aggregates added per side; 92 shared columns are populated on 7,375/11,605 appended maps, another 50 stay empty in the appended segment |
+| HLTV Rating 3.0 per player per map | `data/processed/hltv_rating_v1/rating.csv` | 3,543 scoreboard pages / 35,430 rows (10 players per page) | development-period target maps | Version 3.0 throughout, mean 1.08, range 0.12–3.57; warmup/inner-train/early-stop/val coverage 100%, only 19.2% of pages after the training cutoff |
+| Reference data | `data/reference/` | Monthly Valve global standings snapshots (commit and sha256 recorded), point516 feature table | from 2024-08 | Reference only; never used in training |
+
+Row identity: a positive `matchID` belongs to the Kaggle/HLTV namespace, a negative one is the local
+`clean_v3` ID negated; rows join on `(matchID, map)`. `row_provenance.csv` records each map's source, 90-day
+window start, proxy lineup dates and history coverage counts. IDs and source labels must never be used as
+model features.
+
+### 8.2 Temporal protocol and leakage audit
+
+- The target map is treated as known (after the veto); series outcomes are not predicted and no veto is
+  simulated.
+- History is restricted to the same map in **[target day − 90 days, target day)**. All inputs for a day are
+  queried before that day's results are written, so a later map of the same series never sees an earlier one.
+- Lineups use each team's **most recent complete five-player roster** as a proxy, never the target match
+  roster (roster completeness correlates with winning); missing history, missing metrics or an incomplete
+  roster stays empty instead of being filled with 0.
+- 111 Kaggle maps were aligned on date, map, teams and winner; at least one side of 2 maps contains post-match
+  statistics of the target map, and `2024-01-19 Eternal Fire vs MOUZ (Inferno)` was confirmed independently
+  with per-map HLTV data. The 70%+ reported on the original prefix therefore describes this fixed dataset
+  only, is not pre-match accuracy, and is not comparable with section 3.
+- Rating 2.0 / 2.1 / 3.0 are not interchangeable; 3.0 is re-derived locally by round weighting and is not
+  necessarily the rating published at the time. Headshot rate, utility damage and the two rescue statistics
+  are largely empty in the appended segment (the headshot pipeline eventually filled one side of one target
+  map).
+
+### 8.3 Models and results
+
+The map-level models are separate from the main pipeline. Their ranking has 21 rows (20 models/variants plus
+a majority-class baseline), evaluated with 30 series-grouped random splits and one date holdout (790 maps up
+to 2024-01-15 for training, 220 maps from 2024-01-16 to 01-20 for testing):
+
+| Model | Grouped mean accuracy | Date-holdout accuracy | Date-holdout log loss |
+|---|---:|---:|---:|
+| LightGBM | 73.55% | 74.55% | 0.4844 |
+| XGBoost | 73.44% | 75.00% | 0.4887 |
+| M3 stacking | 73.42% | 72.73% | 0.4882 |
+| M1 random forest | 72.93% | 75.00% | 0.4988 |
+| Two-feature logistic regression | 72.25% | 72.73% | 0.5139 |
+| Decision tree | 71.52% | 75.45% | 0.5167 |
+| M2 logistic regression | 70.65% | 73.18% | 0.5083 |
+| Majority-class baseline | 53.28% | 55.45% | 0.6879 |
+
+The date holdout covers only 220 maps over 5 days, so a one-map difference (0.45pp) is not a real gap, and
+LightGBM leads XGBoost by just 0.11pp across grouped splits. Keeping the frozen M2 classifier and changing
+only the input, a two-feature "same-map rating difference" model already reaches 71.90% grouped mean
+accuracy.
+
+The map-level LSTM (`known_map_recent/lstm/`, trained only on data before 2026-04-01, 1,596 validation maps)
+reaches log loss 0.6588 / accuracy 59.84% in its `base` configuration, against 0.6603 / 59.52% for a static
+logistic regression and 0.6869 / 56.39% for the constant baseline; `headshots_only` gives 0.6665 and
+`rating3_headshots` gives 0.6702, both worse than `base` (single seed, not statistically significant).
+Headshot features cover 25.7% of maps on any side and 1.8% on both sides; Rating 3.0 covers 97.9% and 83.4%.
+Weights are in `models/lstm_release/`, reports in `reports/known_map_lstm_release/`.
+
+### 8.4 Location, reproduction and limits
+
+- Code: `known_map_v2/` (baseline models and ranking), `known_map_v2_extended/` (extension build and
+  backfill), `known_map_recent/` (HLTV backfill and the map-level LSTM), `scripts/train_known_map_lstm.py`.
+- These directories exist only on the local branch `v2-dataset-expansion` (tracking
+  `origin/v2-dataset-expansion`), not on main. The branch forked from the frozen M2 release and keeps the
+  older layout (flat `scripts/`, models named M1/M2/M3/M4, plus `clean_v3` and `hltv_rating_v1`); it is not
+  compatible with main's `scripts/*` packages, default five models or 60% gate evaluation.
+- On that branch the series-level M1/M2 report development-validation numbers only (M1 random forest, 31
+  features: 61.59% / 0.644188; M2 enhanced logistic regression, 41 features: 63.26% / 0.633779) and were
+  never evaluated on the test window; test-set results are published on main only.
+- Reproduction (from the branch root):
+
+```powershell
+# Retrain the 20 map-level models and the baseline, skipping TabPFN
+python -B -m known_map_v2 train --skip-tabpfn
+
+# Verify the weights and reports shipped with the delivery
+python -B -m known_map_v2 verify
+
+# Rebuild the extended snapshot (the output directory must not exist)
+python -B -m known_map_v2_extended.build --out known_map_v2_extended/runs/rebuild
+
+# Retrain the map-level LSTM; predict one map (use a date after the training cutoff for a true out-of-sample forecast)
+python -B -m scripts.train_known_map_lstm --out-root temp/lstm_reproduce --report-dir temp/lstm_reports
+python -B -m known_map_recent.lstm.predict --team1 "team vitality" --team2 "team spirit" --map mirage --day 2027-01-15
+```
+
+- Licensing: Kaggle v2 is Apache 2.0; the Ektarr *Counter-Strike Pro Matches* data are CC BY-SA 4.0;
+  `csgopred` source is MIT; headshot patches come from public OpenCS2 replay data. Third-party projects under
+  `references/` are for reading only and are excluded via `.gitignore`.
+- Limits: HLTV per-map statistics pages return 403, so the backfill stopped at a small sample (12 matches /
+  30 maps / 300 per-map player records); the TabPFN pretrained base is not distributed with the repository;
+  most backfill flows depend on raw HTML and scraping stores that are not delivered, so they cannot be
+  resumed as-is.
+
+
+

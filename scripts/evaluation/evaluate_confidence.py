@@ -1,6 +1,3 @@
-"""Reproduce existing models and evaluate a predeclared 60% abstention policy."""
-from scripts.reporting.documentation import document_path, write_document
-
 import argparse
 import json
 import platform
@@ -99,39 +96,30 @@ def archive_results(val):
 def write_report(summary, manifest):
     def percent(v):
         return '—' if pd.isna(v) else f'{v:.2%}'
-    text = ['# 全模型置信度筛选', '',
-            '基于 cbf8e4。所有模型保留原始概率；仅在 max(p, 1-p) ≥60% 且不平局时输出获胜队伍。'
-            '低于门槛时 decision=abstain、predicted_team 留空。不删训练样本、不依预测正确与否选比赛。', '',
-            f'{manifest["model_count"]} 个已有模型/变体使用完整 7,260 场训练数据与既有固定配置，未根据本次验证/测试结果调参。'
-            '随机森林（31 特征）/增强逻辑回归 直接使用发布权重，其余按该提交已有配方重建。', '']
-    for split, title in [('test', '测试集：2026-04-01 至 2026-10-31，2,159 场'),
-                         ('val', '开发验证集：2025-10-01 至 2026-03-31，1,968 场')]:
+    text = ['# Confidence gating', '',
+            f'{manifest["model_count"]} models; gate max(p, 1-p) >= 0.60; unchanged probabilities', '']
+    for split, title in [('test', 'Test split: 2026-04-01 to 2026-10-31, 2,159 matches'),
+                         ('val', 'Development validation: 2025-10-01 to 2026-03-31, 1,968 matches')]:
         text += [f'## {title}', '',
-                 '| 模型 | 全场准确率 | 保留场次 | 覆盖率 | 筛选准确率 | 95% 区间 | 全场 log loss | 仅保留一半准确率 |',
+                 '| model | full accuracy | kept | coverage | selective accuracy | 95% interval | full log loss | top-half accuracy |',
                  '|---|---:|---:|---:|---:|---|---:|---:|']
         for r in summary.loc[summary.split.eq(split)].itertuples():
             ci = f'[{percent(r.accuracy_ci_low)}, {percent(r.accuracy_ci_high)}]'
             text.append(f'| {r.label} | {percent(r.full_accuracy)} | {r.kept} | {percent(r.coverage)} | '
                         f'{percent(r.selected_accuracy)} | {ci} | {r.full_logloss:.4f} | {percent(r.top_half_accuracy)} |')
         text.append('')
-    text += ['## 怎么使用与理解', '',
-             '- max(p, 1-p) 是模型给预测获胜方的概率，不是实际正确率保证。不同模型的概率校准不同；同样 60% 门槛不等于同样覆盖率。默认朴素贝叶斯尤其容易过度自信。',
-             '- 预测入口：`python -B -m scripts.apps.predict_matchup "Team Falcons" "TYLOO" --model logistic_regression_enhanced`；用 `--model all` 输出主要 5 个模型，`--model all-variants` 输出历史全部 18 个模型；默认门槛 0.60。',
-             '- 概率保留用于诊断；只把 accepted=true 的 predicted_team 当作胜负判断。55%/45% 输出“把握不足”；35%/65% 输出队二；恰好 60% 接受。',
-             '- 自有赛前特征 CSV 可用 `python -B -m scripts.apps.predict_confidence --input features.csv --model all --out predictions.csv`，不需要赛果标签。',
-             '- “仅保留一半”是批次内按置信度排序的描述性对照，不用于线上门槛；同分按 match_id 升序取前 floor(N/2) 场。',
-             '- 所有模型使用相同比赛集合，但既有配方的特征、权重和校准不同。KNN 无时间权重；MLP 使用原选中的不加权配置；其余沿用原配方。',
-             '- 固定 Elo 用 train 的评分同时预测 val/test，不吸收 val 标签；与旧脚本“test 前用 train+val 更新评分”的配置不同。滚动 Elo 及其他模型历史特征仅吸收预测当日之前已结束的比赛。',
-             '- 准确率区间按比赛日聚类 bootstrap 2,000 次，种子 20261129，固定已训练模型和筛选集合。筛选子集成绩不能当作全场成绩；原测试集此前已查看，本轮属于既有测试集上的比较实验。',
-             '- 孪生 LSTM 与 增强逻辑回归 + LSTM 融合已有独立代码和历史报告（docs/LSTM_FUSION.md），未纳入本次模型列表；概率校准评估 是评估流程，不是独立预测模型。',
-             ('- 历史融合/堆叠候选的验证结果见 [archived_validation.csv](archived_validation.csv)，没有测试预测。'
-              if manifest['archived_rows'] else '- 主要模型比较不包含历史融合候选；历史完整结果保留在 reports/confidence。'),
-             '- 汇总：[summary.csv](summary.csv)；逐场含弃权标记：[predictions.csv](predictions.csv)；运行与复现核验：[run.json](run.json)。', '',
-             '## 复现', '', '```powershell', 'python -m pip install -r requirements.txt',
+    text += ['## Files', '',
+             '| file | contents |', '|---|---|',
+             '| [summary.csv](summary.csv) | metrics per model and split |',
+             '| [predictions.csv](predictions.csv) | per-match decisions, `accepted` flags abstention |',
+             '| [run.json](run.json) | settings, versions, input checksums |',
+             (('| [archived_validation.csv](archived_validation.csv) | validation rows of the historical fusion candidates |'
+               if manifest['archived_rows'] else ''), ''),
+             '## Reproduction', '', '```powershell', 'python -m pip install -r requirements.txt',
              'python -B -m scripts.evaluation.evaluate_confidence' + (' --all-variants' if manifest['model_count'] > 5 else ''),
-             'python -B -m unittest discover -s tests', '```', '',
-             '新权重位于 models（可重建，不随 Git 提交）；所有输入数据与发布模型、预测文件均校验未改。', '']
-    write_document(OUT / 'README.md', '\n'.join(text))
+             'python -B -m unittest discover -s tests', '```', '']
+    (OUT / 'README.md').parent.mkdir(parents=True, exist_ok=True)
+    (OUT / 'README.md').write_text('\n'.join(text), encoding='utf8')
 
 
 def main(all_variants=False):
@@ -149,7 +137,7 @@ def main(all_variants=False):
     train, val = partition('train'), partition('val')
     test = test_features()
     settings = locked_settings()
-    (OUT / 'locked_settings.json').write_text(json.dumps(settings, indent=2, ensure_ascii=False)+'\n', encoding='utf8')
+    (OUT / 'locked_settings.json').write_text(json.dumps(settings, indent=2)+'\n', encoding='utf8')
     historical = pd.read_csv(EXPERIMENTS/'logistic_regression_enhanced_clean_v2/families/val.csv')
     summaries, exports, checks = [], [], []
     for name in names:
@@ -189,15 +177,15 @@ def main(all_variants=False):
         archived_rows=count, python=platform.python_version(), sklearn=sklearn.__version__,
         lightgbm=lightgbm.__version__, settings=settings, reproduction=checks,
         frozen_files_unchanged=True, input_checksums=before)
-    (OUT/'run.json').write_text(json.dumps(manifest, indent=2, ensure_ascii=False)+'\n', encoding='utf8')
+    (OUT/'run.json').write_text(json.dumps(manifest, indent=2)+'\n', encoding='utf8')
     write_report(summary, manifest)
     from scripts.evaluation.report_primary_models import write_report as write_primary_report
     write_primary_report(OUT)
-    print(f'Completed: {document_path(OUT / "README.md")}', flush=True)
+    print(f'Completed: {OUT / "README.md"}', flush=True)
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Reproduce existing models and evaluate a predeclared 60% abstention policy.')
     parser.add_argument('--all-variants', action='store_true', help='Include all 18 historical model variants')
     args = parser.parse_args()
     with threadpool_limits(limits=1):

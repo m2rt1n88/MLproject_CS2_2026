@@ -56,5 +56,5 @@
     "reports/neural_models/lstm_test.csv": "37b44ea8c82c2f3845dfd7a1718b69562764b4ce0cb9ef2eebbee56cd1b24e95",
     "reports/neural_models/stacking_test.csv": "4aec038ac465866068a8e3e7803a6d645332d6306ce9384370cfbbc9aefe7209"
   },
-  "note": "测试期特征由全部比赛在线重建；LSTM 每场只用更早比赛日的历史。预测阶段不计算任何测试指标。"
+  "note": "Test-period features are rebuilt online from all matches; the LSTM only uses earlier match days. No test metric is computed at this stage."
 }

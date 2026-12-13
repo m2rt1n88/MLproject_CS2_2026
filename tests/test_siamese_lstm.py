@@ -1,5 +1,3 @@
-"""孪生 LSTM 的结构与可复现性检查：只用合成比赛，在 CPU 上小规模训练。"""
-
 import unittest
 
 import numpy as np
@@ -18,7 +16,7 @@ from scripts.training.train_siamese_lstm import (CANDIDATES, LRS, NAME, Siamese,
     fit_side, gather, load_states, outer_oof, predict_with, scores, setup, swap)
 from tests.test_sequence_features import fake_matches
 
-SMALL = dict(key='t', label='测试', n_steps=6, hidden=8, max_epochs=4, patience=2, batch=32, es_gap_days=2)
+SMALL = dict(key='t', label='test', n_steps=6, hidden=8, max_epochs=4, patience=2, batch=32, es_gap_days=2)
 
 
 def fake_rows(seed=0):
@@ -54,7 +52,7 @@ class SiameseTests(unittest.TestCase):
             p = 1 / (1 + np.exp(-scores(model, inputs)))
             q = 1 / (1 + np.exp(-scores(model, swap(inputs))))
             np.testing.assert_allclose(p + q, 1.0, atol=1e-6)
-            self.assertGreater(np.std(p), 0)        # 不是常数 0.5
+            self.assertGreater(np.std(p), 0)        # not a constant 0.5
 
     def test_seeded_fit_is_reproducible_and_complementary(self):
         for hybrid in (False, True):
@@ -66,7 +64,7 @@ class SiameseTests(unittest.TestCase):
             pa, pb = predict_with(ba, self.data, self.rows), predict_with(bb, self.data, self.rows)
             np.testing.assert_allclose(pa, pb, rtol=0, atol=1e-12)
             self.assertTrue(((pa > 0) & (pa < 1)).all())
-            # 集成后的概率也必须互补
+            # The ensemble must stay complementary as well
             models = load_states(ba['config'] | {'n_steps': 6}, ba['states'], self.x.shape[1] if hybrid else 0)
             inputs = gather(self.data, np.arange(len(self.rows)),
                             self.x / np.asarray(ba['x_scale']) if hybrid else None)
@@ -88,9 +86,9 @@ class SiameseTests(unittest.TestCase):
         self.assertEqual(len(seen), len(folds))
         for ids, (i, j) in zip(seen, folds):
             fit_ids, held_ids = set(self.rows.match_id.iloc[i]), set(self.rows.match_id.iloc[j])
-            self.assertTrue(ids <= fit_ids)            # lr 选择只拿到拟合侧
-            self.assertFalse(ids & held_ids)           # 外层留出折一场都没有
-            # 拟合侧最晚比赛也早于留出折
+            self.assertTrue(ids <= fit_ids)            # rate selection only sees the fit side
+            self.assertFalse(ids & held_ids)           # the outer held-out fold contributes nothing
+            # The latest fit-side match still predates the held-out fold
             self.assertLess(self.rows.date[self.rows.match_id.isin(ids)].max(),
                             self.rows.date.iloc[j].min())
         for f in fits:
@@ -106,7 +104,7 @@ class SiameseTests(unittest.TestCase):
         fits = [fold(LRS[1], [4, 4, 4], [10, 12, 14]), fold(LRS[0], [5, 5, 5], [20, 20, 20]),
                 fold(LRS[1], [6, 6, 6], [8, 8, 8])]
         self.assertEqual(final_choice(fits), (LRS[1], 12))
-        # 平票取 LRS 靠前者
+        # Ties take the earlier entry in LRS
         self.assertEqual(final_choice(fits[:2])[0], LRS[0])
 
     def test_candidates_are_unique(self):

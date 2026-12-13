@@ -1,4 +1,3 @@
-"""A map result can only enter a later day's pre-match ratings."""
 import unittest
 
 import pandas as pd

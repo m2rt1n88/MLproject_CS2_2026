@@ -1,4 +1,3 @@
-"""Select 增强逻辑回归 refinements on train first. Validation is a separate, read-only-model stage."""
 import argparse
 import hashlib
 import json
@@ -65,8 +64,7 @@ def probabilities(bundle,x):
     arr=x.to_numpy();s=bundle['scaler'];arr=s.transform(arr) if s is not None else arr
     model=bundle['model']
     if bundle['kind']=='linear': return expit(model.decision_function(arr)*bundle['temperature'])
-    # Average the two orientations to enforce p(A,B)=1-p(B,A). LightGBM's native
-    # predictor avoids sklearn feature-name warnings when using numeric arrays.
+    # Average the two orientations to enforce p(A,B)=1-p(B,A).
     pred=model.booster_.predict
     p=(pred(arr,num_threads=2)+1-pred(-arr,num_threads=2))/2
     return expit(logit(np.clip(p,1e-8,1-1e-8))*bundle['temperature'])

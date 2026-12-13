@@ -1,5 +1,3 @@
-"""Frozen-baseline experiment: patch uncertain predictions using past map-specific Elo."""
-
 import argparse
 from collections import defaultdict, deque
 import json
@@ -234,6 +232,6 @@ def main(out):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Frozen-baseline experiment patching uncertain predictions with past map-specific Elo.')
     parser.add_argument('--out', type=Path, default=OUT)
     main(parser.parse_args().out)

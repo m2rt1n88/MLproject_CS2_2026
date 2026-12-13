@@ -1,4 +1,3 @@
-"""Validate model discovery and the reorganized delivery artifacts."""
 import json
 import unittest
 

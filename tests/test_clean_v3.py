@@ -1,4 +1,3 @@
-"""Adversarial cleaning cases: quarantine ambiguity without inventing replacements."""
 import unittest
 
 import numpy as np

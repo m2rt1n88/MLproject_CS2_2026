@@ -1,8 +1,3 @@
-"""统计原始比赛数据的规模、覆盖率和质量问题。
-
-在项目根目录运行：python -m data.cleaning.profile_raw_match_data
-"""
-
 from pathlib import Path
 
 import pandas as pd
@@ -158,7 +153,7 @@ def main() -> None:
     if stat_cols:
         print(f"agg rows with adr/kast  {agg[stat_cols].notna().all(axis=1).mean():.1%}")
 
-    # 检查大小写或空格是否让同一队伍出现多个写法。
+    # Check whether case or whitespace variants produce several spellings of one team.
     names = pd.Series(sorted(set(appearances.unique())))
     norm = names.str.strip().str.lower()
     collisions = norm[norm.duplicated(keep=False)]
@@ -167,7 +162,7 @@ def main() -> None:
     if len(collisions):
         print("  e.g. " + ", ".join(sorted(set(collisions))[:6]))
 
-    # 同日同对手可能是重赛，也可能是重复记录，先列出供核查。
+    # Same day and same opponent may be a rematch or a duplicate record; list them for review first.
     pair_key = (
         df[["match_id", "team1", "team2", "_dt"]]
         .drop_duplicates("match_id")

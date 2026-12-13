@@ -1,21 +1,10 @@
-"""给任意两支队算一个赛前胜率——用真实的特征管线，不手搓特征。
-
-做法：把「A 队 vs B 队」当成一场发生在数据末尾之后一天的比赛，
-塞进原始表里跑一遍完整管线。特征构建器对同一天的所有比赛是
-「先用历史算特征，再用当天结果更新」，所以这场假想比赛的特征
-完全来自它之前的历史，不会被它自己的（编造的）比分污染。
-
-用法：
-    python -B -m scripts.apps.predict_matchup "Team Falcons" "TYLOO"
-    python -B -m scripts.apps.predict_matchup --list 猎鹰     # 模糊查队名
-"""
 from __future__ import annotations
 
 import argparse
 
 import numpy as np
 import pandas as pd
-import tzdata  # noqa: F401  （保证 pandas 时区解析可用）
+import tzdata  # noqa: F401  (timezone data for pandas)
 from threadpoolctl import threadpool_limits
 
 from scripts.features.basic_team_features import build_features, normalize_team
@@ -49,10 +38,10 @@ def team_stats(matches: pd.DataFrame, team: str) -> dict:
     as2 = matches.team2.map(normalize_team).eq(t)
     sel = matches[as1 | as2]
     wins = int(((as1 & matches.team1_won.eq(1)) | (as2 & matches.team1_won.eq(0))).sum())
-    return {"场次": len(sel), "胜": wins,
-            "胜率": wins / len(sel) if len(sel) else float("nan"),
-            "首场": sel.date.min() if len(sel) else None,
-            "末场": sel.date.max() if len(sel) else None}
+    return {"matches": len(sel), "wins": wins,
+            "win rate": wins / len(sel) if len(sel) else float("nan"),
+            "first": sel.date.min() if len(sel) else None,
+            "last": sel.date.max() if len(sel) else None}
 
 
 def h2h(matches: pd.DataFrame, a: str, b: str) -> tuple[int, int]:
@@ -66,7 +55,7 @@ def h2h(matches: pd.DataFrame, a: str, b: str) -> tuple[int, int]:
 
 
 def build_with_fake(a: str, b: str):
-    """把 a vs b 作为一场假想比赛塞进原始表，跑完整管线。"""
+    """Insert a vs b as a hypothetical match into the raw table and run the full pipeline."""
     raw = pd.read_csv(RAW / "cs2_all_tiers_games.csv", low_memory=False)
     tpl = raw[raw.is_total.astype(bool)].iloc[0].copy()
     fake = tpl.copy()
@@ -76,7 +65,7 @@ def build_with_fake(a: str, b: str):
     fake["datetime"] = FAKE_DAY
     fake["team1"], fake["team2"] = a, b
     fake["team1_id"], fake["team2_id"] = -1, -2
-    fake["score1_match"], fake["score2_match"] = 2, 1     # 只用于历史更新，不参与自身特征
+    fake["score1_match"], fake["score2_match"] = 2, 1     # only feeds later history, never its own features
     fake["bestOf"] = 3
     fake["tournament"] = "HYPOTHETICAL"
     for c in [f"team{t}_player{i}{suf}" for t in (1, 2) for i in range(1, 6)
@@ -97,10 +86,10 @@ def build_with_fake(a: str, b: str):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Pre-match win probability for any two teams through the real feature pipeline.')
     parser.add_argument('team1', nargs='?')
     parser.add_argument('team2', nargs='?')
-    parser.add_argument('--list', dest='query', help='按关键词查队名')
+    parser.add_argument('--list', dest='query', help='search team names by keyword')
     parser.add_argument('--model', choices=['all', 'all-variants', *LABELS], default='logistic_regression_enhanced')
     parser.add_argument('--confidence-threshold', type=float, default=.60)
     args = parser.parse_args()
@@ -111,53 +100,51 @@ def main():
         print('\n'.join(sorted(n for n in names if args.query.casefold() in n.casefold())))
         return
     if args.team1 is None or args.team2 is None:
-        parser.error('请给出两支队伍，或使用 --list 关键词')
+        parser.error('provide two teams, or use --list with a keyword')
     a, b = args.team1, args.team2
     models = {name: load_model(name) for name in model_names(args.model)}
 
     feats_all, matches = build_with_fake(a, b)
     row = feats_all.iloc[[0]]
-    matches = matches.loc[~matches.match_id.eq(FAKE_ID)]  # 假想赛果不能计入历史战绩。
+    matches = matches.loc[~matches.match_id.eq(FAKE_ID)]  # the hypothetical result must not enter any record
 
-    print("=" * 66)
-    print(f"假想对局：{a}  vs  {b}")
-    print("=" * 66)
+    print(f"hypothetical match  {a}  vs  {b}")
+    print("-" * 66)
     for t in (a, b):
         s = team_stats(matches, t)
-        if s["场次"] == 0:
-            print(f"  {t:<24} ⚠️ 数据里没有这支队的比赛")
+        if s["matches"] == 0:
+            print(f"  {t:<24} no match found in the dataset")
             continue
-        print(f"  {t:<24} {s['场次']:>4} 场  胜率 {s['胜率']:.1%}  "
-              f"{s['首场'].date()} → {s['末场'].date()}")
+        print(f"  {t:<24} {s['matches']:>4} matches  win rate {s['win rate']:.1%}  "
+              f"{s['first'].date()} -> {s['last'].date()}")
 
     n, aw = h2h(matches, a, b)
-    print(f"\n  历史交手：{n} 次" + (f"（{a} 胜 {aw} 次）" if n else "（从未交手）"))
+    print(f"\n  head to head: {n} match(es)" + (f" ({a} won {aw})" if n else " (never met)"))
 
-    print("\n  当前状态（截至 2026-10-30）：")
+    print("\n  current state (through 2026-10-30):")
     for side, name in ((1, a), (2, b)):
         elo = row[f"team{side}_elo"].iloc[0]
         pm = row[f"team{side}_prior_matches"].iloc[0]
         ov = row[f"team{side}_last_overlap"].iloc[0]
         adr = row[f"team{side}_prior_adr"].iloc[0]
-        print(f"    {name:<22} Elo {elo:7.1f}   历史 {int(pm):>4} 场   "
-              f"阵容重合 {ov if pd.notna(ov) else float('nan'):.2f}   "
+        print(f"    {name:<22} Elo {elo:7.1f}   matches {int(pm):>4}   "
+              f"roster overlap {ov if pd.notna(ov) else float('nan'):.2f}   "
               f"ADR {adr if pd.notna(adr) else float('nan'):.1f}")
 
-    print("\n" + "=" * 66)
-    print(f"  输出判断的置信度门槛：{args.confidence_threshold:.0%}")
+    print("\n" + "-" * 66)
+    print(f"  decision threshold: {args.confidence_threshold:.0%}")
     for name, model in models.items():
         result = decisions(probabilities(model, row), args.confidence_threshold).iloc[0]
-        print(f"  {LABELS[name]}：{a} {result.p_team1:.2%} / {b} {1-result.p_team1:.2%}")
+        print(f"  {LABELS[name]}: {a} {result.p_team1:.2%} / {b} {1-result.p_team1:.2%}")
         if result.accepted:
             winner = a if result.predicted_team == 1 else b
-            print(f"    → 预测 {winner} 获胜（置信度 {result.confidence:.2%}）")
+            print(f"    -> {winner} wins (confidence {result.confidence:.2%})")
         else:
-            print(f"    → 把握不足，暂不预测（置信度 {result.confidence:.2%}）")
-    print("=" * 66)
-    print("\n注意：这是一场**从未发生**的比赛，但特征不是编的。")
-    print("      · 两队状态取自各自最后一场之前（截至 2026-10-30），是真实的")
-    print("      · 交手记录、地图池、阵容稳定性也都来自真实历史")
-    print("      · 只有「赛制=BO3」「赛区=Tier 1」这两项是假设")
+            print(f"    -> abstain (confidence {result.confidence:.2%})")
+    print("-" * 66)
+    print("\nThe match never happened, but the inputs are not synthetic: both teams' state is real through")
+    print("2026-10-30, as are the head-to-head record, map pool and roster stability. Only the format (BO3)")
+    print("and the tier (tier 1) are assumed.")
 
 
 if __name__ == "__main__":

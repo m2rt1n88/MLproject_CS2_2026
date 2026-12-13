@@ -1,6 +1,6 @@
 {
   "model": "lstm",
-  "label": "孪生 LSTM",
+  "label": "Siamese LSTM",
   "dataset": "v9-clean-v2",
   "metrics_source": "reports/lstm_confidence/summary.csv",
   "metrics_source_model": "lstm",

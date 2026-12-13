@@ -1,4 +1,3 @@
-"""Full-coverage comparison of a 60% probability floor and supervised training alternatives."""
 import argparse
 import json
 from pathlib import Path
@@ -162,7 +161,7 @@ def main(out):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Full-coverage comparison of a 60% probability floor and supervised training alternatives.')
     parser.add_argument('--out', type=Path, default=OUT)
     with threadpool_limits(limits=1):
         main(parser.parse_args().out)

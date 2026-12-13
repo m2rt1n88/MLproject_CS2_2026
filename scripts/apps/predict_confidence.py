@@ -1,4 +1,3 @@
-"""Batch prediction from clean_v2 prematch features, with explicit abstention."""
 import argparse
 from pathlib import Path
 
@@ -10,7 +9,7 @@ from scripts.training.model_registry import LABELS, load_model, probabilities, m
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Batch prediction from clean_v2 prematch features with explicit abstention.')
     parser.add_argument('--input', required=True, help='Prematch feature CSV; labels are not required')
     parser.add_argument('--model', choices=['all', 'all-variants', *LABELS], default='logistic_regression_enhanced')
     parser.add_argument('--confidence-threshold', type=float, default=.60)

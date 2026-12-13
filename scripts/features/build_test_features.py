@@ -1,21 +1,3 @@
-"""为最终测试期生成赛前特征，并用已冻结的 随机森林（31 特征）/增强逻辑回归 权重各预测一次。
-
-设计原则：
-  * 不改任何冻结产物（clean_v2 的 train/val、manifest、模型权重都不碰）。
-  * 复用仓库里现有的特征函数，只是把输入从「train+val」换成「全部比赛」，
-    这样 2026-04 之后的 Elo / 阵容 / 实力评分能沿着历史自然的延续下去，
-    而不是每支队都从 1500 重新开始。
-  * 生成后强制与已发布的 train/val 特征逐列比对；不一致就报错退出，
-    避免在错误输入上产生一份看起来正常、实际全错的测试集预测。
-
-用法（项目根目录）：
-    python -B -m scripts.features.build_test_features
-
-输出：
-    reports/release/random_forest_31_test.csv
-    reports/release/logistic_regression_enhanced_test.csv
-    reports/release/test_features.csv   （供 selective_report 取 tier）
-"""
 from __future__ import annotations
 
 import json
@@ -52,12 +34,12 @@ def load_tiers() -> pd.Series:
 
 
 def check_against_release(features: pd.DataFrame) -> None:
-    """本次重算的 train/val 特征必须与已发布版本完全一致。"""
+    """Rebuilt train/val features must match the released snapshot exactly."""
     for split in ("train", "val"):
         released = pd.read_csv(CLEAN / "logistic_regression_enhanced" / f"{split}.csv", parse_dates=["date"])
         rebuilt = features[features.split.eq(split)].reset_index(drop=True)
         if list(rebuilt.match_id) != list(released.match_id):
-            raise SystemExit(f"{split}: 行顺序或比赛集合与已发布版本不一致")
+            raise SystemExit(f"{split}: row order or match set differs from the released snapshot")
         common = [c for c in released.columns if c in rebuilt.columns and c != "date"]
         bad = []
         for c in common:
@@ -68,24 +50,24 @@ def check_against_release(features: pd.DataFrame) -> None:
             elif not a.astype(str).equals(b.astype(str)):
                 bad.append(c)
         if bad:
-            raise SystemExit(f"{split}: 重算特征与已发布版本不一致，列出前 10 列 {bad[:10]}")
-        print(f"  {split}: {len(rebuilt)} 行 / {len(common)} 列与已发布特征完全一致", flush=True)
+            raise SystemExit(f"{split}: rebuilt features differ from the released snapshot, first 10 columns {bad[:10]}")
+        print(f"  {split}: {len(rebuilt)} rows / {len(common)} columns identical to the released features", flush=True)
 
 
 def main() -> None:
     import argparse
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--out-dir", default=str(REPORT), help="输出目录，默认 reports/release")
+    ap = argparse.ArgumentParser(description='Build pre-match features for the final test period and score the frozen models.')
+    ap.add_argument("--out-dir", default=str(REPORT), help="output directory, defaults to reports/release")
     out_dir = Path(ap.parse_args().out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     verify_snapshot()
-    print("重建 clean_v2（内存中，不写盘）…", flush=True)
+    print("Rebuilding clean_v2 in memory (no files written)...", flush=True)
     m, maps, raw_maps, _ = clean(
         pd.read_csv(RAW / "cs2_all_tiers_games.csv", low_memory=False), load_tiers())
-    print(f"  全部比赛 {len(m):,} 场；split = {m.split.value_counts().to_dict()}", flush=True)
+    print(f"  {len(m):,} matches; split = {m.split.value_counts().to_dict()}", flush=True)
 
-    # 关键：喂全部比赛，测试期的历史才能接上
-    print("生成赛前特征（覆盖全部比赛）…", flush=True)
+    # All matches must be passed in so that the test-period history connects.
+    print("Building pre-match features over every match...", flush=True)
     p0 = build_features(m, maps)
     p1 = past_features(m, maps, events_for_history(raw_maps, m))
     with threadpool_limits(limits=1):
@@ -93,29 +75,29 @@ def main() -> None:
     features = (p0.merge(p1, on="match_id", validate="one_to_one")
                   .merge(extra, on="match_id", validate="one_to_one"))
     if len(features) != len(m):
-        raise SystemExit("特征行数与比赛数不一致")
+        raise SystemExit("Feature rows do not match the number of matches")
 
-    print("与已发布的 train/val 特征比对：", flush=True)
+    print("Comparing against the released train/val features:", flush=True)
     check_against_release(features)
 
     test = features[features.split.eq("test")].reset_index(drop=True)
     if len(test) != 2159:
-        raise SystemExit(f"测试集应有 2159 场，实际 {len(test)}")
-    print(f"测试期 {len(test):,} 场  {test.date.min().date()} → {test.date.max().date()}", flush=True)
+        raise SystemExit(f"Test split should hold 2159 matches, got {len(test)}")
+    print(f"test period {len(test):,} matches  {test.date.min().date()} -> {test.date.max().date()}", flush=True)
 
     for stage, name in MODELS.items():
         bundle = joblib.load(ROOT / "models" / stage / "model.joblib")
         if bundle.get("train_sha256") != csv_checksum(CLEAN / "logistic_regression_enhanced/train.csv"):
-            raise SystemExit(f"{stage}: 权重不是基于当前 clean_v2 训练的，拒绝预测")
+            raise SystemExit(f"{stage}: weights are not trained on the current clean_v2 snapshot, refusing to predict")
         p = predict(bundle, test)
         table = prediction_table(test, p, name)
         if list(table.columns) != PREDICTION_COLUMNS:
-            raise SystemExit("预测表列名不符合协议")
+            raise SystemExit("Prediction table columns violate the protocol")
         validate_predictions(table, test)
         out = out_dir / f"{stage}_test.csv"
         table.to_csv(out, index=False)
         mt = probability_metrics(table)
-        print(f"  {stage}  测试集 n={len(table)}  acc={mt['acc']:.4f}  "
+        print(f"  {stage}  test n={len(table)}  acc={mt['acc']:.4f}  "
               f"logloss={mt['logloss']:.4f}  brier={mt['brier']:.4f}  -> {out.name}", flush=True)
 
     keep = ["match_id", "date", "split", "team1", "team2", "team1_won",
@@ -125,9 +107,9 @@ def main() -> None:
         "source": "v9-clean-v2",
         "n_test": int(len(test)),
         "date_range": [str(test.date.min()), str(test.date.max())],
-        "note": "特征由全部比赛在线重建后切片；train/val 部分与已发布版本逐列一致。",
+        "note": "Features are rebuilt online over all matches and then sliced; the train/val part matches the released snapshot column by column.",
     }, indent=2) + "\n", encoding="utf8")
-    print("完成。测试集只应评估这一次，之后不要再据此调参。", flush=True)
+    print("Done. The test split should be evaluated once; no tuning follows from it.", flush=True)
 
 
 if __name__ == "__main__":

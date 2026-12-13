@@ -46,7 +46,7 @@
   "candidates": [
     {
       "key": "seq_n20_h16",
-      "label": "仅序列，N=20，隐层 16",
+      "label": "sequence only, N=20, 16 hidden",
       "n_steps": 20,
       "hidden": 16,
       "hybrid": false,
@@ -279,7 +279,7 @@
     },
     {
       "key": "seq_n20_h32",
-      "label": "仅序列，N=20，隐层 32",
+      "label": "sequence only, N=20, 32 hidden",
       "n_steps": 20,
       "hidden": 32,
       "hybrid": false,
@@ -512,7 +512,7 @@
     },
     {
       "key": "seq_n10_h16",
-      "label": "仅序列，N=10，隐层 16",
+      "label": "sequence only, N=10, 16 hidden",
       "n_steps": 10,
       "hidden": 16,
       "hybrid": false,
@@ -745,7 +745,7 @@
     },
     {
       "key": "hyb_n20_h16",
-      "label": "混合（+增强逻辑回归 线性项），N=20，隐层 16",
+      "label": "hybrid (+ release linear term), N=20, 16 hidden",
       "n_steps": 20,
       "hidden": 16,
       "hybrid": true,
@@ -978,7 +978,7 @@
     },
     {
       "key": "hyb_n10_h16",
-      "label": "混合（+增强逻辑回归 线性项），N=10，隐层 16",
+      "label": "hybrid (+ release linear term), N=10, 16 hidden",
       "n_steps": 10,
       "hidden": 16,
       "hybrid": true,
@@ -1211,7 +1211,7 @@
     },
     {
       "key": "hyb_n20_h16_w",
-      "label": "混合，N=20，隐层 16，365 天半衰期加权",
+      "label": "hybrid, N=20, 16 hidden, 365-day half-life weights",
       "n_steps": 20,
       "hidden": 16,
       "hybrid": true,
@@ -1445,7 +1445,7 @@
   ],
   "selected": {
     "key": "hyb_n10_h16",
-    "label": "混合（+增强逻辑回归 线性项），N=10，隐层 16",
+    "label": "hybrid (+ release linear term), N=10, 16 hidden",
     "n_steps": 10,
     "hidden": 16,
     "hybrid": true,

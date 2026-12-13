@@ -1,4 +1,3 @@
-"""训练或核验正式版 随机森林（31 特征）和 增强逻辑回归，只使用训练集和开发验证集。"""
 import argparse
 import json
 
@@ -50,7 +49,7 @@ def design(rows):
         for context in ('bo1', 'bo5', 'tier1'):
             x[col + '_' + context] = x[col] * rows[context]
     if len(x.columns) != 41 or not np.isfinite(x).all().all():
-        raise ValueError('Invalid 增强逻辑回归 features')
+        raise ValueError('Invalid enhanced logistic regression features')
     return x
 
 
@@ -66,7 +65,7 @@ def fit(stage, rows):
         estimator.fit(r[FEATURE_COLUMNS], r.team1_won, model__sample_weight=weights(r))
         return dict(stage=stage, estimator=estimator, columns=FEATURE_COLUMNS)
     x = design(rows)
-    # 增强逻辑回归 输入是双方差值，交换两队后特征变号，胜负标签也要翻转。
+    # Features are team differences, so swapping sides negates them and flips the label.
     both = np.vstack([x, -x]); y = rows.team1_won.to_numpy()
     scaler = StandardScaler(with_mean=False).fit(both)
     estimator = LogisticRegression(C=.001, fit_intercept=False, max_iter=1200)
@@ -80,7 +79,7 @@ def predict(bundle, rows):
         return bundle['estimator'].predict_proba(rows[bundle['columns']])[:, 1]
     x = design(rows)
     if list(x) != bundle['columns']:
-        raise ValueError('增强逻辑回归 feature order has changed')
+        raise ValueError('Enhanced logistic regression feature order has changed')
     scores = bundle['estimator'].decision_function(bundle['scaler'].transform(x.to_numpy()))
     return expit(scores * bundle['multiplier'])
 
@@ -92,7 +91,7 @@ def main():
     REPORT.mkdir(exist_ok=True, parents=True)
     for stage, name in MODELS.items():
         path = ROOT / 'models' / stage / 'model.joblib'; path.parent.mkdir(exist_ok=True, parents=True)
-        # 每场留出预测只用更早的比赛拟合；随后用完整训练集拟合正式模型。
+        # Each held-out fold is fitted on earlier matches only; the release model then uses the full training split.
         p = np.concatenate([predict(fit(stage, train.iloc[i]), train.iloc[j]) for i, j in folds])
         bundle = fit(stage, train); bundle.update(dataset='v9-clean-v2', train_sha256=csv_checksum(DATA/'logistic_regression_enhanced/train.csv'))
         joblib.dump(bundle, path, compress=3)
@@ -121,11 +120,11 @@ def verify():
                 np.testing.assert_allclose(v, metrics[stage][split][k], rtol=0, atol=1e-12)
             if split == 'val':
                 np.testing.assert_allclose(predict(b, rows), t.p_team1, rtol=0, atol=1e-12)
-    print('随机森林（31 特征）/增强逻辑回归 release verified (train OOF + development validation).')
+    print('Release models verified (train OOF + development validation).')
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Train or verify the release models on the train and development validation splits only.')
     parser.add_argument('action', choices=['train', 'verify'])
     with threadpool_limits(limits=1):
         (main if parser.parse_args().action == 'train' else verify)()

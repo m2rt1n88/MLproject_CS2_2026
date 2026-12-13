@@ -1,6 +1,3 @@
-"""Refit the locked LSTM recipe and evaluate the existing 60% policy separately."""
-from scripts.reporting.documentation import document_path, write_document
-
 import argparse
 import json
 import platform
@@ -132,26 +129,28 @@ def main(out, model_out=None):
         git_head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         source_hashes={f'scripts/{name}.py':csv_checksum(ROOT/f'scripts/{name}.py') for name in
             ('evaluate_lstm_confidence','train_siamese_lstm','sequence_features','confidence','score_neural_models_test')})
-    (out/'run.json').write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+'\n',encoding='utf8')
-    lines=['# LSTM 固定配置重训与 60% 置信度评估', '',
-        '按历史选定配置重训：最近 10 场、隐层 16、增强逻辑回归 线性项、学习率 0.002、14 轮、三个种子。完整训练集 7,260 场，不删除低置信度训练样本，不重新选参。', '',
-        '本次使用本机 CPU / PyTorch '+str(torch.__version__)+'；历史训练环境不同，概率差异见 run.json。融合沿用历史锁定的 增强逻辑回归/LSTM 各 50%。', '',
-        '60% 门槛在预测后应用，低于门槛保留概率、获胜队伍留空。Dashboard 例外保持原样。', '',
-        '测试集此前已查看，本次属于既有测试集上的复现与探索性评估。筛选后损失和准确率只适用于保留场次，不代表全场性能改变。', '']
-    for split,label in [('test','测试集'),('val','验证集')]:
-        lines += ['## '+label,'','| 模型 | 全场准确率 | 全场 log loss | 保留场次 | 覆盖率 | 筛选准确率 | 筛选 log loss |','|---|---:|---:|---:|---:|---:|---:|']
+    (out/'run.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8')
+    lines=['# LSTM refit and 60% gate', '',
+        f'selected recipe: {selected["label"]}, lr {selected["final_lr"]:g}, {selected["final_epochs"]} epochs, '
+        f'seeds {", ".join(str(s) for s in selected["seeds"])}; CPU torch {torch.__version__}', '']
+    for split,label in [('test','Test split'),('val','Validation split')]:
+        lines += ['## '+label,'','| model | full accuracy | full log loss | kept | coverage | selective accuracy | selective log loss |','|---|---:|---:|---:|---:|---:|---:|']
         for r in summary[summary.split.eq(split)].itertuples():
             lines.append(f'| {r.model} | {r.full_accuracy:.2%} | {r.full_logloss:.5f} | {r.kept}/{r.total} | {r.coverage:.2%} | {r.selected_accuracy:.2%} | {r.selected_logloss:.5f} |')
         lines.append('')
-    lines += ['[逐场输出](predictions.csv) · [汇总](summary.csv) · [运行与核验记录](run.json)', '',
-        '复现：在具备 PyTorch 的项目环境运行 `python -B -m scripts.evaluation.evaluate_lstm_confidence --out 新的输出目录`。原历史报告和权重不覆盖。', '']
-    write_document(out/'README.md', '\n'.join(lines))
+    lines += ['| file | contents |', '|---|---|',
+        '| [summary.csv](summary.csv) | metrics per model and split |',
+        '| [predictions.csv](predictions.csv) | per-match decisions |',
+        '| [run.json](run.json) | recipe, versions, leak checks |', '',
+        '```powershell', 'python -B -m scripts.evaluation.evaluate_lstm_confidence --out <new directory>', '```', '']
+    (out/'README.md').parent.mkdir(parents=True, exist_ok=True)
+    (out/'README.md').write_text('\n'.join(lines), encoding='utf8')
     print(summary.to_string(index=False),flush=True)
     print(f'Completed: {out} ({time.time()-started:.1f}s)',flush=True)
 
 
 if __name__ == '__main__':
-    parser=argparse.ArgumentParser(description=__doc__)
+    parser=argparse.ArgumentParser(description='Refit the locked LSTM recipe and evaluate the existing 60% policy separately.')
     parser.add_argument('--out', type=Path, default=ROOT/'reports/lstm_confidence')
     parser.add_argument('--model-out', type=Path, help='New weights path; defaults to models/lstm/runs/<output-directory>/model.pt')
     args=parser.parse_args()
