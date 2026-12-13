@@ -1,4 +1,4 @@
-"""共用的比赛切分与评估规则：校验数据、生成时间折、对齐逐场预测并计算指标。"""
+"""Shared split and evaluation rules: validate data, build time folds, align per-match predictions and score."""
 
 import hashlib
 import json
@@ -61,7 +61,7 @@ def augment_training(
     team_pairs: list[tuple[str, str]],
     difference_columns: list[str],
 ) -> pd.DataFrame:
-    """只在拟合侧交换两队、翻转标签；预测时保留原始队伍顺序。"""
+    """Swap teams and flip labels on the fitting side only; predictions keep the original order."""
     if frame.empty or not frame["split"].eq("train").all():
         raise ValueError("Only a nonempty training partition can be augmented")
     if frame["match_id"].duplicated().any() or frame["is_swapped"].any():
@@ -78,7 +78,7 @@ def augment_training(
 
 
 def chronological_folds(frame: pd.DataFrame, n_splits: int = 5, gap_days: int = 30):
-    """按比赛日向前分折，返回行位置。先切分再扩增；间隔按自然日而非场数计算。"""
+    """Chronological folds by match day, returning row positions. Split before augmenting; gap counts calendar days."""
     if n_splits < 1 or gap_days < 0:
         raise ValueError("Invalid fold count or time gap")
     if not frame["split"].eq("train").all() or frame["match_id"].duplicated().any():

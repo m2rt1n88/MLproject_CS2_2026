@@ -11,7 +11,7 @@ import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAP = Path('known_map_v2_extended/data/five_metrics_v1')
+SNAP = Path('data/map_v2_five_metrics')
 DB = Path('known_map_recent/hltv_backfill/.state/backfill.sqlite3')
 ARCHIVE = Path('references/csgopred/data/csgopred.db')
 UPSTREAM = Path('references/csgopred')
@@ -148,16 +148,11 @@ def build(dest, zip_path):
                 copy(f.relative_to(ROOT), dest)
     include = '''
     known_map_v2/__init__.py known_map_v2/runtime.py known_map_v2/data_adapter.py
-    known_map_v2/data/maps.csv known_map_v2/data/manifest.json
-    known_map_v2_extended/data/maps.csv known_map_v2_extended/data/manifest.json known_map_v2_extended/data/row_provenance.csv
-    known_map_v2_extended/hltv_audit_verified.json known_map_v2_extended/data/backfill_plan_ranked.json
-    known_map_recent/__init__.py known_map_recent/features.py known_map_recent/hltv_backfill/README.md
-    known_map_recent/tests/test_hltv_backfill.py
+    data/kaggle_v2/maps.csv data/kaggle_v2/manifest.json
+    known_map_v2_extended/hltv_audit_verified.json data/backfill_plan_ranked.json
+    known_map_recent/__init__.py known_map_recent/features.py known_map_recent/tests/test_hltv_backfill.py
     scripts/experiment_known_map.py scripts/basic_team_features.py scripts/match_splits_and_metrics.py
     scripts/roster_and_map_features.py scripts/team_and_opponent_strength.py scripts/train_m1_m2.py
-    data/reference/victorpicinin-cs2-v2.json data/raw/players.csv
-    data/processed/clean_v3/README.md data/processed/clean_v3/manifest.json data/processed/clean_v3/maps.csv
-    data/processed/clean_v3/matches.csv data/processed/clean_v3/player_stats.csv
     '''
     for rel in include.split():
         copy(rel, dest)

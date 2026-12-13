@@ -1,6 +1,6 @@
 """Assemble the shareable Rating 3.0 dataset from the local scrape.
 
-Copies the derived table (not the raw HTML) into data/processed/hltv_rating_v1/ with a manifest
+Copies the derived table (not the raw HTML) into data/hltv_rating_v1/ with a manifest
 that pins row counts, sha256 and the model-side coverage numbers.
 
 Usage: python -B -m scripts.hltv_rating.package_dataset
@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'temp/hltv_bulk'
-OUT = ROOT / 'data/processed/hltv_rating_v1'
+OUT = ROOT / 'data/hltv_rating_v1'
 VERSION = 'hltv-rating3-v1'
 
 

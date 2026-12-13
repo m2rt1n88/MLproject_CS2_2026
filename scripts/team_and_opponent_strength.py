@@ -1,4 +1,4 @@
-"""估计队伍、阵容与对手实力，输出 M2 使用的双方差值。"""
+"""Estimate team, roster and opponent strength; emit the pair differences used by M2."""
 from collections import defaultdict, deque
 from datetime import timedelta
 
@@ -45,7 +45,7 @@ def build(matches,maps):
     ordered=matches.sort_values(['date','match_id']); tier_code={'tier1':1.,'tier2':2.,'tier3':3.}
     for dt,group in ordered.groupby(ordered.date.dt.normalize()):
         day=dt.date(); today=list(group.itertuples(index=False)); cutoff=day-timedelta(days=180)
-        # 每隔至少 7 天重估实力；此时 history 中只有更早日期的比赛。
+        # Refit at most every 7 days; history holds only earlier days at this point.
         if next_fit is None or day>=next_fit:
             fast=rating_fit(history,day,90); slow=rating_fit(history,day,270); joint=rating_fit(history,day,180,True)
             next_fit=day+timedelta(days=7)

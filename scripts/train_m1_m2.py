@@ -1,4 +1,4 @@
-"""训练或核验正式版 M1 随机森林和 M2 逻辑回归，只使用训练集和开发验证集。"""
+"""Train or verify the release M1 random forest and M2 logistic regression on train and dev-validation only."""
 import argparse
 import json
 
@@ -66,7 +66,7 @@ def fit(stage, rows):
         estimator.fit(r[FEATURE_COLUMNS], r.team1_won, model__sample_weight=weights(r))
         return dict(stage=stage, estimator=estimator, columns=FEATURE_COLUMNS)
     x = design(rows)
-    # M2 输入是双方差值，交换两队后特征变号，胜负标签也要翻转。
+    # M2 uses pair differences: swapping teams negates features, so labels flip too.
     both = np.vstack([x, -x]); y = rows.team1_won.to_numpy()
     scaler = StandardScaler(with_mean=False).fit(both)
     estimator = LogisticRegression(C=.001, fit_intercept=False, max_iter=1200)
@@ -92,7 +92,7 @@ def main():
     REPORT.mkdir(exist_ok=True, parents=True)
     for stage, name in MODELS.items():
         path = ROOT / 'models' / stage / (name + '.joblib'); path.parent.mkdir(exist_ok=True, parents=True)
-        # 每场留出预测只用更早的比赛拟合；随后用完整训练集拟合正式模型。
+        # Hold-out predictions use only earlier matches; the final model refits on the full training split.
         p = np.concatenate([predict(fit(stage, train.iloc[i]), train.iloc[j]) for i, j in folds])
         bundle = fit(stage, train); bundle.update(dataset='v9-clean-v2', train_sha256=csv_checksum(DATA/'m2/train.csv'))
         joblib.dump(bundle, path, compress=3)
