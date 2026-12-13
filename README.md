@@ -184,8 +184,7 @@ MLproject/
 ├── data/                     Raw and processed data, cleaning code and fingerprints
 ├── models/                   Weights, metrics, metadata and fusion recipes (baselines in baselines/)
 ├── reports/                  Metrics, per-match probabilities, figures and experiment records
-├── dashboard/                Offline page, fixture configuration and team logos
-└── output/pdf/               Exported course report
+└── dashboard/                Offline page, fixture configuration and team logos
 ```
 
 Models live in `models/<model-name>/`, comparison / ablation models in `models/baselines/<model-name>/`;
