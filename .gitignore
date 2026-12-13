@@ -1,4 +1,4 @@
-# ---------- Python 环境 / 运行缓存 ----------
+# ---------- Python environment / runtime caches ----------
 .venv/
 venv/
 env/
@@ -12,7 +12,7 @@ __pycache__/
 build/
 dist/
 
-# ---------- 操作系统 / 编辑器垃圾 ----------
+# ---------- OS / editor clutter ----------
 .DS_Store
 Thumbs.db
 desktop.ini
@@ -20,7 +20,7 @@ desktop.ini
 .vscode/
 *.swp
 
-# ---------- 密钥，千万别进仓库 ----------
+# ---------- Secrets: never commit ----------
 .env
 .env.*
 !.env.example
@@ -28,7 +28,7 @@ desktop.ini
 *.key
 kaggle.json
 
-# ---------- 按模型保存交付权重；临时重训结果单独忽略 ----------
+# ---------- Delivered model weights; temporary retraining output stays out ----------
 *.pkl
 *.joblib
 !/models/**/model.joblib
@@ -37,17 +37,7 @@ logs/
 runs/
 *.log
 
-# ---------- 第三方参考项目：不打包本机下载的代码和数据库 ----------
-# 正式模型不依赖这些项目；如需重新获取，运行 scripts/reporting/download_reference_projects.py。
-references/*
-
-# ---------- 下载的压缩包：解压后的 CSV 已经进仓库 ----------
-data/raw/*.zip
-
-# ---------- 队友交付：忽略导出的整包，保留项目中的 神经网络与融合 实验归档 ----------
-/team_packages/
-
-# Office 打开的临时锁文件不随正式课程文档一起交付
+# Lock files left behind by an open Office document
 ~$*.docx
 ~$*.xlsx
 ~$*.pptx
