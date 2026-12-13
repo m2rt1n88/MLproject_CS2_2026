@@ -9,5 +9,5 @@
   "threshold": 0.6,
   "dashboard_applies_threshold": false,
   "weights": "models/logistic_regression_enhanced/model.joblib",
-  "weights_sha256": "99bec551faf07fdb3235d506b83148054e19cd1ba6e44480f867f2cd88a370f3"
+  "weights_sha256": "9f4a0b7bbe3d55a4a75fb8dd6b8b61aa96b6cf4f55bb4b3182eca11362725b43"
 }

@@ -5,11 +5,11 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from scripts.basic_team_features import DIFFERENCES
-from scripts.roster_and_map_features import DIFF
-from scripts.team_and_opponent_strength import EXTRA
-from scripts.train_release_models import design
-from scripts.train_mlp import CANDIDATES, NAME, fit, predict, proba
+from scripts.features.basic_team_features import DIFFERENCES
+from scripts.features.roster_and_map_features import DIFF
+from scripts.features.team_and_opponent_strength import EXTRA
+from scripts.training.train_release_models import design
+from scripts.training.train_mlp import CANDIDATES, NAME, fit, predict, proba
 
 SMALL = dict(key='test', label='测试用', hidden_layer_sizes=(8,), alpha=0.1, weighted=True)
 

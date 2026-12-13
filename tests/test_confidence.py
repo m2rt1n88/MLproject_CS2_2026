@@ -3,12 +3,12 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from scripts.confidence import decisions, summarize, accuracy_interval
+from scripts.core.confidence import decisions, summarize, accuracy_interval
 
 
 class ConfidenceTests(unittest.TestCase):
     def test_primary_models_include_knn_instead_of_svm(self):
-        from scripts.model_registry import model_names
+        from scripts.training.model_registry import model_names
         self.assertEqual(model_names('all'), ('logistic_regression_enhanced', 'knn', 'random_forest_41', 'lightgbm_enhanced', 'mlp'))
         self.assertNotIn('linear_svm', model_names('all'))
         self.assertIn('linear_svm', model_names('all-variants'))
@@ -60,7 +60,7 @@ class ConfidenceTests(unittest.TestCase):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         from unittest.mock import patch
-        from scripts import evaluate_confidence as evaluation
+        from scripts.evaluation import evaluate_confidence as evaluation
         with TemporaryDirectory() as folder:
             root = Path(folder)
             val = pd.DataFrame({'match_id': [1, 2], 'team1_won': [1, 0],

@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from scripts.sequence_features import STEP_FEATURES, build_sequences
+from scripts.features.sequence_features import STEP_FEATURES, build_sequences
 
 TEAMS = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot']
 

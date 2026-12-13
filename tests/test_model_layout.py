@@ -4,8 +4,8 @@ import unittest
 
 import pandas as pd
 
-from scripts.match_splits_and_metrics import ROOT, csv_checksum
-from scripts.model_registry import LABELS, model_names, model_path
+from scripts.core.match_splits_and_metrics import ROOT, csv_checksum
+from scripts.training.model_registry import BASELINE_MODELS, LABELS, PRIMARY_MODELS, model_names, model_path
 
 
 class ModelLayoutTests(unittest.TestCase):
@@ -30,7 +30,13 @@ class ModelLayoutTests(unittest.TestCase):
 
     def test_paths_use_model_names_and_reject_unknown_models(self):
         for name in model_names('all-variants'):
-            self.assertEqual(model_path(name), ROOT/'models'/name/'model.joblib')
+            prefix = 'models/baselines' if name in BASELINE_MODELS else 'models'
+            self.assertEqual(model_path(name), ROOT/prefix/name/'model.joblib')
             self.assertTrue(model_path(name).is_file())
         with self.assertRaises(ValueError):
             model_path('../outside')
+
+    def test_baselines_are_not_in_the_primary_model_set(self):
+        self.assertFalse(set(BASELINE_MODELS) & set(PRIMARY_MODELS))
+        self.assertEqual(set(LABELS), set(PRIMARY_MODELS) | set(BASELINE_MODELS) | {
+            'random_forest_31'})

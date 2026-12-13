@@ -9,5 +9,5 @@
   "threshold": 0.6,
   "dashboard_applies_threshold": false,
   "weights": "models/random_forest_31/model.joblib",
-  "weights_sha256": "9bd99046cc09e2c01adbd6dffe79c41a0685ad55f5016a48b9dc22f13deaafaa"
+  "weights_sha256": "ee7177d17b2e5fb4947ab4534951af504ed469e06cfeaaa7dddae0ae62bb6156"
 }

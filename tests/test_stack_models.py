@@ -9,8 +9,8 @@ import pandas as pd
 import inspect
 from unittest import mock
 
-from scripts import stack_models
-from scripts.stack_models import (FILES, GAP_DAYS, KINDS, LOCK, REPORT, ROOT, apply, apply_recipe,
+from scripts.training import stack_models
+from scripts.training.stack_models import (FILES, GAP_DAYS, KINDS, LOCK, REPORT, ROOT, apply, apply_recipe,
                               combine, fit_convex, fit_spec, fit_weights, forward_fit_mask,
                               load_selection_context)
 

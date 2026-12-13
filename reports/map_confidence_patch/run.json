@@ -1,0 +1,136 @@
+{
+  "protocol": "fixed patch, trained only on chronological training OOF; val and historical test are scored only",
+  "test_status": "exploratory: previously inspected historical test, no later labeled matches in snapshot",
+  "threshold": 0.6,
+  "lookback_days": 180,
+  "min_games_per_team_map": 3,
+  "min_shared_maps": 2,
+  "support_shrink": 5,
+  "elo_k": 16.0,
+  "elo_half_life_days": 365.0,
+  "ridge": 0.01,
+  "model": {
+    "scale": 8.808890512109441,
+    "coefficient": -0.03372366545003174,
+    "n": 6185,
+    "eligible": 1772
+  },
+  "resamples": 2000,
+  "seed": 20261201,
+  "inputs": {
+    "data/processed/clean_v2/manifest.json": "c7178bb791032cedf9894d7dfcad75e92d33ef8ad854a68fd99cf466d04fc3ae",
+    "data/processed/clean_v2/matches.csv": "3d4257adaf2a251dfd81d43c8ea61f53599e10839dbe9605ff6a3f94b398d237",
+    "data/processed/clean_v2/maps.csv": "ba39a8119b3e7b489edac677f4fc8d94067072006b767fe844b608269f946056",
+    "reports/release/logistic_regression_enhanced_oof.csv": "64c8989a113d8683b42e4ff0e4a99aeb9dcd586a6ab478195ea7fdf5f7d2e42c",
+    "reports/release/logistic_regression_enhanced_val.csv": "e868917415c9f855cf1d518824cf801e4418040b6f13a5ae8f8965afe1aaa3c3",
+    "reports/release/logistic_regression_enhanced_test.csv": "f685476cffa16039d94f11555320db4e3b14075f9a096d29c6d1793bd78f9207"
+  },
+  "paired_vs_baseline": {
+    "val": {
+      "full": {
+        "n": 1968,
+        "baseline_correct": 1245,
+        "patch_correct": 1248,
+        "wrong_to_right": 10,
+        "right_to_wrong": 7,
+        "delta_accuracy": 0.0015243902439024959,
+        "accuracy_ci": [
+          -0.002654139788228431,
+          0.005961514811704376
+        ],
+        "delta_logloss": 0.0001538486993421827,
+        "logloss_ci": [
+          -0.00021641651353990023,
+          0.0004977890056068738
+        ]
+      },
+      "baseline_low": {
+        "n": 930,
+        "baseline_correct": 509,
+        "patch_correct": 512,
+        "wrong_to_right": 10,
+        "right_to_wrong": 7,
+        "delta_accuracy": 0.003225806451612856,
+        "accuracy_ci": [
+          -0.0063971015814738375,
+          0.012300628139751621
+        ],
+        "delta_logloss": 0.000325563699253135,
+        "logloss_ci": [
+          -0.00045063590917796437,
+          0.0010825144241753278
+        ]
+      },
+      "eligible": {
+        "n": 322,
+        "baseline_correct": 169,
+        "patch_correct": 172,
+        "wrong_to_right": 10,
+        "right_to_wrong": 7,
+        "delta_accuracy": 0.009316770186335366,
+        "accuracy_ci": [
+          -0.017307108601954713,
+          0.03625377643504532
+        ],
+        "delta_logloss": 0.000940292671755949,
+        "logloss_ci": [
+          -0.00134488939193954,
+          0.003106778421580047
+        ]
+      }
+    },
+    "test": {
+      "full": {
+        "n": 2159,
+        "baseline_correct": 1355,
+        "patch_correct": 1355,
+        "wrong_to_right": 8,
+        "right_to_wrong": 8,
+        "delta_accuracy": 0.0,
+        "accuracy_ci": [
+          -0.0034786787471270918,
+          0.003763932392303622
+        ],
+        "delta_logloss": 0.0002828962464259041,
+        "logloss_ci": [
+          -7.854339980496673e-05,
+          0.0006804437301022966
+        ]
+      },
+      "baseline_low": {
+        "n": 1053,
+        "baseline_correct": 567,
+        "patch_correct": 567,
+        "wrong_to_right": 8,
+        "right_to_wrong": 8,
+        "delta_accuracy": 0.0,
+        "accuracy_ci": [
+          -0.007320145578817072,
+          0.007875381409831197
+        ],
+        "delta_logloss": 0.0005800313352645079,
+        "logloss_ci": [
+          -0.0001349031615085323,
+          0.001345815189657588
+        ]
+      },
+      "eligible": {
+        "n": 463,
+        "baseline_correct": 244,
+        "patch_correct": 244,
+        "wrong_to_right": 8,
+        "right_to_wrong": 8,
+        "delta_accuracy": 0.0,
+        "accuracy_ci": [
+          -0.016548830447997886,
+          0.016987338822432797
+        ],
+        "delta_logloss": 0.001319164138301354,
+        "logloss_ci": [
+          -0.0004954978556971237,
+          0.0030118437560317218
+        ]
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
 import unittest
 import numpy as np
 import pandas as pd
-from scripts.team_and_opponent_strength import build, EXTRA
+from scripts.features.team_and_opponent_strength import build, EXTRA
 
 
 class RatingHistoryTests(unittest.TestCase):

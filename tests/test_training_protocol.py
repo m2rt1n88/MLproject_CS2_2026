@@ -11,14 +11,14 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from scripts.basic_team_features import (
+from scripts.features.basic_team_features import (
     DIFFERENCES, FEATURE_COLUMNS, TEAM_PAIRS, build_features,
 )
-from scripts.match_splits_and_metrics import (
+from scripts.core.match_splits_and_metrics import (
     EXPECTED_COUNTS, augment_training, chronological_folds, csv_checksum,
     load_matches, prediction_table, split_matches, validate_predictions, verify_snapshot,
 )
-from scripts import evaluate_elo_baseline
+from scripts.experiments import evaluate_elo_baseline
 
 
 def example_matches():

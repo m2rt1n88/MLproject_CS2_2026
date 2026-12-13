@@ -1,0 +1,186 @@
+{
+  "test_status": "previously inspected historical test; not a fresh blind test",
+  "protocol": "published monthly proxies, no target-day lineup or stats; coefficients fit on train OOF only",
+  "timing": {
+    "first_public_push": "2024-08-06 18:28:24",
+    "last_public_push": "2026-03-02 17:40:16",
+    "publications": 16,
+    "max_snapshot_age_days": 45,
+    "max_past_lineup_age_days": 30,
+    "max_adr_age_days": 180
+  },
+  "min_overlap": 3,
+  "min_player_maps": 3,
+  "adr_prior": 75.0,
+  "adr_prior_maps": 5,
+  "ridge": 0.03,
+  "bootstraps": 2000,
+  "seed": 20261201,
+  "coverage": {
+    "oof": {
+      "n": 6185,
+      "fresh": 4149,
+      "matched": 435,
+      "changed": 91
+    },
+    "val": {
+      "n": 1968,
+      "fresh": 1663,
+      "matched": 144,
+      "changed": 63,
+      "changed_low": 37
+    },
+    "test": {
+      "n": 2159,
+      "fresh": 189,
+      "matched": 26,
+      "changed": 11,
+      "changed_low": 5
+    }
+  },
+  "columns": {
+    "roster": [
+      "adr_change_diff",
+      "continuity_diff"
+    ],
+    "points": [
+      "points_diff"
+    ],
+    "roster_plus_points": [
+      "adr_change_diff",
+      "continuity_diff",
+      "points_diff"
+    ]
+  },
+  "fit": {
+    "roster": {
+      "scale": [
+        1.8949152472676511,
+        1.2666473875533018
+      ],
+      "coef": [
+        -0.0644324781941034,
+        0.3316871433460941
+      ]
+    },
+    "points": {
+      "scale": [
+        254.7339271207776
+      ],
+      "coef": [
+        -0.1255479794843775
+      ]
+    },
+    "roster_plus_points": {
+      "scale": [
+        1.8949152472676511,
+        1.2666473875533018,
+        254.7339271207776
+      ],
+      "coef": [
+        -0.028489386749002654,
+        0.343977328869245,
+        -0.17798836435030727
+      ]
+    }
+  },
+  "paired": {
+    "val": {
+      "baseline": {
+        "wrong_to_right": 0,
+        "right_to_wrong": 0,
+        "accuracy_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "roster": {
+        "wrong_to_right": 4,
+        "right_to_wrong": 2,
+        "accuracy_ci": [
+          -0.001556905036969512,
+          0.004195180898664541
+        ]
+      },
+      "points": {
+        "wrong_to_right": 3,
+        "right_to_wrong": 0,
+        "accuracy_ci": [
+          0.0,
+          0.003335279013289705
+        ]
+      },
+      "roster_plus_points": {
+        "wrong_to_right": 5,
+        "right_to_wrong": 4,
+        "accuracy_ci": [
+          -0.0026726906408573166,
+          0.0041495692505246606
+        ]
+      },
+      "roster_low_only": {
+        "wrong_to_right": 4,
+        "right_to_wrong": 2,
+        "accuracy_ci": [
+          -0.001556905036969512,
+          0.004195180898664541
+        ]
+      }
+    },
+    "test": {
+      "baseline": {
+        "wrong_to_right": 0,
+        "right_to_wrong": 0,
+        "accuracy_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "roster": {
+        "wrong_to_right": 1,
+        "right_to_wrong": 2,
+        "accuracy_ci": [
+          -0.0027702112284460115,
+          0.0013050863543454276
+        ]
+      },
+      "points": {
+        "wrong_to_right": 0,
+        "right_to_wrong": 0,
+        "accuracy_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "roster_plus_points": {
+        "wrong_to_right": 1,
+        "right_to_wrong": 2,
+        "accuracy_ci": [
+          -0.0027702112284460115,
+          0.0013050863543454276
+        ]
+      },
+      "roster_low_only": {
+        "wrong_to_right": 1,
+        "right_to_wrong": 2,
+        "accuracy_ci": [
+          -0.0027702112284460115,
+          0.0013050863543454276
+        ]
+      }
+    }
+  },
+  "inputs": {
+    "data/processed/clean_v3/manifest.json": "c672daf23d42b2d36824269550dd4aeda1840b46ef5c106f7610581b60639a39",
+    "data/processed/clean_v3/matches.csv": "15ebc6fe01bf149b4eab59428ea399abe05652f79eb19c38e5ef6bff49b2d593",
+    "data/processed/clean_v3/player_stats.csv": "53e99ab7044f3c9334227b62c0e3f8c6751cbc742b535d99a5622e1f807a8e4a",
+    "data/reference/valve_global_monthly/sources.csv": "cb959e2598fa69bee592bf0e8cff108181cba166725efee1dc3eee845550a3fc",
+    "data/reference/valve_global_monthly/points.csv": "43b49fcfc397b6a53ae8df732ff05254e8e6d02d0475cd054b30cbf6b1d6c300",
+    "data/raw/players.csv": "e3d7021f4ff72826f2a3c5c8bf1f2dc5835e3dd3d6a39fc5ecab85c2a542fba6",
+    "data/v9_manifest.json": "ceda9de40722a3e7dba237f388dd558df99d7923fa9ac6216d54403d0c350107",
+    "data/reference/valve_global_monthly/public_pushes.csv": "4050ad7448eb987e987a03e2639a28102d9bf7a2a0f038fc6e8b152c3ebc8575",
+    "reports/release/logistic_regression_enhanced_oof.csv": "64c8989a113d8683b42e4ff0e4a99aeb9dcd586a6ab478195ea7fdf5f7d2e42c",
+    "reports/release/logistic_regression_enhanced_val.csv": "e868917415c9f855cf1d518824cf801e4418040b6f13a5ae8f8965afe1aaa3c3",
+    "reports/release/logistic_regression_enhanced_test.csv": "f685476cffa16039d94f11555320db4e3b14075f9a096d29c6d1793bd78f9207"
+  }
+}

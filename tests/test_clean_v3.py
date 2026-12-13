@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from scripts.build_clean_v3 import refine, STATS, SLOTS
+from data.cleaning.build_clean_v3 import refine, STATS, SLOTS
 
 
 def example(mid=1):

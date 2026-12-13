@@ -5,16 +5,16 @@ import unittest
 import numpy as np
 import torch
 
-from scripts.basic_team_features import DIFFERENCES
-from scripts.roster_and_map_features import DIFF
-from scripts.sequence_features import build_sequences
-from scripts.team_and_opponent_strength import EXTRA
-from scripts.train_release_models import design
+from scripts.features.basic_team_features import DIFFERENCES
+from scripts.features.roster_and_map_features import DIFF
+from scripts.features.sequence_features import build_sequences
+from scripts.features.team_and_opponent_strength import EXTRA
+from scripts.training.train_release_models import design
 from unittest import mock
 
-import scripts.train_siamese_lstm as lstm
-from scripts.match_splits_and_metrics import chronological_folds
-from scripts.train_siamese_lstm import (CANDIDATES, LRS, NAME, Siamese, bundle_for, ensemble, final_choice,
+import scripts.training.train_siamese_lstm as lstm
+from scripts.core.match_splits_and_metrics import chronological_folds
+from scripts.training.train_siamese_lstm import (CANDIDATES, LRS, NAME, Siamese, bundle_for, ensemble, final_choice,
     fit_side, gather, load_states, outer_oof, predict_with, scores, setup, swap)
 from tests.test_sequence_features import fake_matches
 

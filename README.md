@@ -4,7 +4,7 @@
 
 ## 项目内容
 
-- **表格模型**：逻辑回归、随机森林、KNN、LightGBM、MLP，以及 SVM、AdaBoost、朴素贝叶斯、决策树、Bradley–Terry 和 Elo 等对照模型。
+- **表格模型**：逻辑回归、随机森林、KNN、LightGBM、MLP，以及 SVM、AdaBoost、朴素贝叶斯、决策树、Bradley–Terry 和 Elo 等对照模型。12 个对照/消融模型单独存放在 `models/baselines/`，只用于比较，不参与默认预测入口。
 - **序列模型**：孪生 LSTM，利用双方更早比赛日的历史序列，并结合 增强逻辑回归 的赛前特征。
 - **融合方案**：增强逻辑回归 与 LSTM 各占 50%；LSTM、MLP、增强逻辑回归 与 41 特征随机森林各占 25%。均先融合概率，再应用输出门槛。
 - **结果展示**：离线 Dashboard 使用冻结 增强逻辑回归，为已保存对阵和自选队伍展示胜率。
@@ -44,7 +44,7 @@
 
 ## 环境安装
 
-当前运行基线：**Windows x64、Python 3.13.3、CPU PyTorch 2.9.1**。项目只维护根目录的一份 `requirements.txt`，覆盖模型训练、评估、测试和绘图。无需 GPU。历史 GPU 训练环境与本次 CPU 环境不同，LSTM 的历史成绩与本次重训成绩分别保存。
+当前运行基线：**Windows x64、Python 3.12.14、scikit-learn 1.10.0、CPU PyTorch 2.9.1**。项目只维护根目录的一份 `requirements.txt`，覆盖模型训练、评估、测试和绘图。无需 GPU。历史 GPU 训练环境与本次 CPU 环境不同，LSTM 的历史成绩与本次重训成绩分别保存。
 
 在项目根目录运行：
 
@@ -65,43 +65,43 @@ python -m venv venv
 页面使用 2026-11-26 的赛事对阵快照；预测基准日为 2026-11-24，历史数据截至 2026-10-31。它不是实时赛程服务，不自动更新比赛。对阵配置位于 `dashboard/event.json`，更新配置后可重新生成展示数据：
 
 ```powershell
-python -B -m scripts.build_singapore_dashboard
+python -B -m scripts.apps.build_singapore_dashboard
 ```
 
 ### 2. 核验与预测
 
 ```powershell
 # 核验冻结 随机森林（31 特征）/增强逻辑回归 的数据、权重及已发布结果
-python -B -m scripts.train_release_models verify
+python -B -m scripts.training.train_release_models verify
 
 # 使用冻结 增强逻辑回归 预测一场比赛
-python -B -m scripts.predict_matchup "Team Falcons" "TYLOO" --model logistic_regression_enhanced
+python -B -m scripts.apps.predict_matchup "Team Falcons" "TYLOO" --model logistic_regression_enhanced
 
 # 重建默认五模型权重并评估
-python -B -m scripts.evaluate_confidence
+python -B -m scripts.evaluation.evaluate_confidence
 
 # 默认五模型逐一输出预测；不是五模型融合
-python -B -m scripts.predict_matchup "Team Falcons" "TYLOO" --model all
+python -B -m scripts.apps.predict_matchup "Team Falcons" "TYLOO" --model all
 
 # 批量输入须为符合 clean_v2 特征格式的赛前 CSV，不要求赛果标签
-python -B -m scripts.predict_confidence --input features.csv --model all --out predictions.csv
+python -B -m scripts.apps.predict_confidence --input features.csv --model all --out predictions.csv
 ```
 
-所有模型按实际名称分别保存在 `models/<模型名称>/`。各目录包含权重、验证集和测试集指标 `metrics.csv`、数据来源 `metadata.json`；融合模型保存 `recipe.json`，记录参与模型和权重。完整列表见 [models/index.csv](models/index.csv)。逐场预测的来源路径记录在各模型的 `metadata.json` 中。
+主模型保存在 `models/<模型名称>/`，12 个对照/消融模型保存在 `models/baselines/<模型名称>/`；`models/index.csv` 的 `directory` 列给出每个模型的实际位置。各目录包含权重、验证集和测试集指标 `metrics.csv`、数据来源 `metadata.json`；融合模型保存 `recipe.json`，记录参与模型和权重。完整列表见 [models/index.csv](models/index.csv)。逐场预测的来源路径记录在各模型的 `metadata.json` 中。
 
-18 个表格模型使用 `model.joblib`，本次重训的孪生 LSTM 使用 `models/lstm/model.pt`。模型文件可随项目交付；若未取得权重，可按下方命令重建。重新生成指标索引使用 `python -B -m scripts.export_model_catalog`。
+18 个表格模型使用 `model.joblib`，本次重训的孪生 LSTM 使用 `models/lstm/model.pt`。模型文件可随项目交付；若未取得权重，可按下方命令重建。重新生成指标索引使用 `python -B -m scripts.reporting.export_model_catalog`。
 
 ### 3. 完整模型比较与融合
 
 ```powershell
 # 18 个原有模型/变体
-python -B -m scripts.evaluate_confidence --all-variants
+python -B -m scripts.evaluation.evaluate_confidence --all-variants
 
 # 按历史锁定配置重训 LSTM，并评估其 60% 门槛和 增强逻辑回归/LSTM 融合
-python -B -m scripts.evaluate_lstm_confidence --out reports/lstm_confidence_repro
+python -B -m scripts.evaluation.evaluate_lstm_confidence --out reports/lstm_confidence_repro
 
 # 使用已有默认五模型与 LSTM 逐场结果，评估四模型等权融合
-python -B -m scripts.evaluate_four_model_fusion --out reports/four_model_fusion_repro
+python -B -m scripts.evaluation.evaluate_four_model_fusion --out reports/four_model_fusion_repro
 ```
 
 两个独立实验命令要求新的或空的输出目录，避免覆盖已有结果。本项目保存的四模型融合使用 `reports/confidence_primary/predictions.csv` 与 `reports/lstm_confidence/predictions.csv`；重新指定 LSTM 输出目录不会自动更换四模型融合的数据源。
@@ -122,19 +122,18 @@ python -B -m unittest discover -s tests
 MLproject/
 ├── README.md                 项目正式说明与运行入口
 ├── requirements.txt          唯一项目依赖清单
-├── scripts/                  清洗、特征、训练、预测及评估代码
+├── scripts/                  特征、训练、预测及评估代码（一次性实验在 experiments/）
 ├── tests/                    自动测试
-├── data/                     原始与处理后数据、划分和指纹
-├── models/                   按模型分别保存权重、指标、来源及融合配方
+├── data/                     原始与处理后数据、划分和指纹（清洗在 cleaning/，下载在 acquisition/）
+├── models/                   主模型权重、指标、来源及融合配方（对照模型在 baselines/）
 ├── reports/                  CSV/JSON 指标、逐场预测、图表及实验记录
 ├── dashboard/                离线页面、对阵配置和队徽
-├── ai_docs/                  生成的说明文档、评估报告、交接材料与学习手册
-├── presentation/            演示材料
-└── archive/                  本机历史备份与清理记录
+├── ai_docs/                  生成的说明文档、评估报告与学习手册
+└── presentation/            演示材料
 ```
 
-生成文档从 [ai_docs/README.md](ai_docs/README.md) 查阅。历史模型实现已迁入 `scripts/model_families/`，相关选参和预测记录保存在 `reports/model_experiments/`。已有 PPT 及课程原始要求文件保持原位。本地环境、第三方下载、临时预览和备份不属于运行所需的源代码。
+生成文档从 [ai_docs/README.md](ai_docs/README.md) 查阅。历史模型实现已迁入 `scripts/model_families/`，相关选参和预测记录保存在 `reports/model_experiments/`；不在主流程中的一次性实验脚本放在 `scripts/experiments/`，用 `python -B -m scripts.experiments.<脚本名>` 运行。已有 PPT 及课程原始要求文件保持原位。本地虚拟环境、第三方下载和本机备份不随项目交付。
 
 ## 数据来源与使用范围
 
-主数据来自 Kaggle 的 Counter-Strike Pro Matches，原始比赛信息抓取自 HLTV。来源记录及清洗说明见[数据说明](ai_docs/data/processed/clean_v2/README.md)；参考项目说明见[参考资料](ai_docs/references/README.md)。本项目用于课程学习与实验分析，不将预测概率视为比赛结果保证。
+主数据来自 Kaggle 的 Counter-Strike Pro Matches，原始比赛信息抓取自 HLTV。来源记录及清洗说明见[数据说明](ai_docs/data/processed/clean_v2/README.md)；参考项目说明见[参考资料](ai_docs/references/README.md)。清洗与建表代码位于 `data/cleaning/`，可用 `python -B -m data.cleaning.build_clean_match_dataset` 从冻结的 v9 快照重建 clean_v2。本项目用于课程学习与实验分析，不将预测概率视为比赛结果保证。

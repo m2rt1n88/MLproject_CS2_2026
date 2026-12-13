@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts import documentation as docs
+from scripts.reporting import documentation as docs
 
 
 class DocumentationTests(unittest.TestCase):

@@ -15,7 +15,7 @@ DASH = ROOT / 'dashboard'
 
 class SingaporeDashboardTests(unittest.TestCase):
     def test_dashboard_keeps_probabilities_below_cli_confidence_threshold(self):
-        from scripts import build_singapore_dashboard as builder
+        from scripts.apps import build_singapore_dashboard as builder
         event = {'start': '2026-11-24', 'fixtures': [],
                  'roster': [{'id': str(i), 'history': f'Team {i}'} for i in range(32)]}
         matches = pd.DataFrame({'match_id': range(32),

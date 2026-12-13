@@ -2,7 +2,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from scripts.roster_and_map_features import past_features, PAIRS, DIFF
+from scripts.features.roster_and_map_features import past_features, PAIRS, DIFF
 
 
 class P1HistoryTests(unittest.TestCase):

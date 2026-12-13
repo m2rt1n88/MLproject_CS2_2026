@@ -2,8 +2,8 @@
 import unittest
 
 import pandas as pd
-from scripts.basic_team_features import build_features
-from scripts.match_splits_and_metrics import split_matches
+from scripts.features.basic_team_features import build_features
+from scripts.core.match_splits_and_metrics import split_matches
 
 
 class MapEloTests(unittest.TestCase):

@@ -1,8 +1,8 @@
 import unittest
 import numpy as np
 import pandas as pd
-from scripts.build_clean_match_dataset import classify, roster_flags, clean, events_for_history, SLOTS
-from scripts.team_and_opponent_strength import five
+from data.cleaning.build_clean_match_dataset import classify, roster_flags, clean, events_for_history, SLOTS
+from scripts.features.team_and_opponent_strength import five
 
 
 class CleaningRegression(unittest.TestCase):
